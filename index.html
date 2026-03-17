@@ -780,6 +780,11 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
           <!-- QR WhatsApp Session -->
           <div class="config-section">
             <div class="config-section-title">🔗 Vincular sesión WhatsApp (QR)</div>
+            <div style="margin-bottom:16px">
+              <div class="form-label">URL del backend (Railway)</div>
+              <input class="form-input" id="cfg-backend-url" placeholder="https://tallertech-backend-production.up.railway.app" oninput="saveIvaConfig()">
+              <div style="font-size:11px;color:var(--text2);margin-top:4px">Pega aquí la URL que te dio Railway. Sin barra al final.</div>
+            </div>
             <div style="font-size:12px;color:var(--text2);margin-bottom:16px;line-height:1.6;padding:10px 12px;background:rgba(37,211,102,0.06);border-radius:8px;border:0.5px solid rgba(37,211,102,0.2)">
               Escanea el código QR con tu WhatsApp Business para vincular la sesión. Una vez vinculado, los mensajes se enviarán automáticamente desde tu número — sin tocar nada. Es igual a conectar WhatsApp Web.
             </div>
@@ -1507,6 +1512,7 @@ let tallerConfig={
   email:'contacto@tallertech.cl',
   wspNumero:'',
   wspFirma:'⚡ Gracias por preferirnos',
+  backendUrl:'',
   msgRecibida:MSG_DEFAULT_RECIBIDA,
   msgListo:MSG_DEFAULT_LISTO,
   garantiaDias:30,
@@ -1531,6 +1537,7 @@ function saveConfig(){
     email:document.getElementById('cfg-email').value.trim(),
     wspNumero:document.getElementById('cfg-wsp-numero').value.trim(),
     wspFirma:document.getElementById('cfg-wsp-firma').value.trim()||'⚡ Gracias por preferirnos',
+    backendUrl:(document.getElementById('cfg-backend-url').value||'').trim().replace(/\/$/,''),
     msgRecibida:document.getElementById('cfg-msg-recibida').value||MSG_DEFAULT_RECIBIDA,
     msgListo:document.getElementById('cfg-msg-listo').value||MSG_DEFAULT_LISTO,
     garantiaDias:parseInt(document.getElementById('cfg-garantia-dias').value)||0,
@@ -1565,6 +1572,7 @@ function loadConfigToForm(){
   document.getElementById('cfg-email').value=c.email;
   document.getElementById('cfg-wsp-numero').value=c.wspNumero||'';
   document.getElementById('cfg-wsp-firma').value=c.wspFirma||'';
+  document.getElementById('cfg-backend-url').value=c.backendUrl||'';
   document.getElementById('cfg-msg-recibida').value=c.msgRecibida||MSG_DEFAULT_RECIBIDA;
   document.getElementById('cfg-msg-listo').value=c.msgListo||MSG_DEFAULT_LISTO;
   document.getElementById('cfg-garantia-dias').value=c.garantiaDias;
@@ -1626,9 +1634,12 @@ function resetMsg(tipo){
 }
 
 function checkWspSession(){
-  const backendUrl=tallerConfig.backendUrl||'';
-  if(!backendUrl){showToast('⚠️','Primero configura la URL del backend en Configuración');return;}
-  fetch(backendUrl+'/status').then(r=>r.json()).then(d=>{
+  let backendUrl=tallerConfig.backendUrl||document.getElementById('cfg-backend-url')?.value||'';
+  backendUrl=backendUrl.trim().replace(/\/$/,'');
+  if(!backendUrl){showToast('⚠️','Primero ingresa la URL del backend y guarda la configuración');return;}
+  if(!backendUrl.startsWith('http')) backendUrl='https://'+backendUrl;
+  const tallerID=tallerConfig.id||'demo';
+  fetch(`${backendUrl}/status/${tallerID}`).then(r=>r.json()).then(d=>{
     if(d.connected){
       document.getElementById('wsp-qr-label').textContent='✅ Sesión activa';
       document.getElementById('wsp-qr-sub').textContent='WhatsApp vinculado correctamente';
