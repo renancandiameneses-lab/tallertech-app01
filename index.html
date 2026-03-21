@@ -476,13 +476,12 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
     <div class="login-logo"><div class="login-logo-icon">⚡</div><div class="login-logo-text">TallerTech</div></div>
     <div class="login-title">Bienvenido de vuelta</div>
     <div class="login-sub">Ingresa tus credenciales para continuar</div>
-    <div class="login-error" id="login-error">Usuario o contraseña incorrectos</div>
-    <div class="login-label">Usuario</div>
-    <input class="login-input" id="login-user" placeholder="usuario" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="login-error" id="login-error">Credenciales incorrectas</div>
+    <div class="login-label">Email</div>
+    <input class="login-input" id="login-user" placeholder="tu@email.com" type="email" onkeydown="if(event.key==='Enter')doLogin()">
     <div class="login-label">Contraseña</div>
     <input class="login-input" id="login-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
-    <button class="login-btn" onclick="doLogin()">Ingresar</button>
-    <div class="login-hint">Admin: <span>admin / admin123</span><br>Técnicos: <span>jorge / tec123</span> · <span>daniela / tec456</span> · <span>pedro / tec789</span></div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Ingresar</button>
   </div>
 </div>
 
@@ -1376,31 +1375,80 @@ function setBottomNav(id){
 }
 
 // ── AUTH ──
-const USERS=[
-  {user:'admin',pass:'admin123',nombre:'Admin Principal',rol:'admin',plan:'Enterprise',estado:'active'},
-  {user:'jorge',pass:'tec123',nombre:'Jorge Martínez',rol:'tecnico',tecnicoId:0,plan:'Pro',estado:'active'},
-  {user:'daniela',pass:'tec456',nombre:'Daniela Rojas',rol:'tecnico',tecnicoId:1,plan:'Pro',estado:'active'},
-  {user:'pedro',pass:'tec789',nombre:'Pedro Campos',rol:'tecnico',tecnicoId:2,plan:'Básico',estado:'active'},
-];
 let currentUser=null;
 
-function doLogin(){
-  const u=document.getElementById('login-user').value.trim();
-  const p=document.getElementById('login-pass').value;
-  const found=USERS.find(x=>x.user===u&&x.pass===p&&x.estado==='active');
-  if(!found){document.getElementById('login-error').classList.add('show');return;}
+function setLoginError(msg){
+  const el=document.getElementById('login-error');
+  el.textContent=msg;
+  el.classList.add('show');
+}
+
+function setLoginLoading(on){
+  const btn=document.getElementById('login-btn');
+  btn.textContent=on?'Ingresando...':'Ingresar';
+  btn.disabled=on;
+  btn.style.opacity=on?'0.7':'1';
+}
+
+async function doLogin(){
+  const email=document.getElementById('login-user').value.trim();
+  const pass=document.getElementById('login-pass').value;
   document.getElementById('login-error').classList.remove('show');
-  currentUser=found;
+
+  if(!email||!pass){setLoginError('Ingresa tu email y contraseña');return;}
+
+  setLoginLoading(true);
+  try {
+    const res=await fetch('/api/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email,password:pass})
+    });
+    const data=await res.json();
+
+    if(!data.ok){
+      setLoginError(data.error||'Credenciales incorrectas');
+      setLoginLoading(false);
+      return;
+    }
+
+    // Guardar token y usuario
+    localStorage.setItem('tt_token', data.token);
+    localStorage.setItem('tt_user', JSON.stringify(data.usuario));
+    currentUser=data.usuario;
+    activarSesion(data.usuario);
+
+  } catch(e) {
+    setLoginError('Error de conexión. Intenta nuevamente.');
+    setLoginLoading(false);
+  }
+}
+
+function activarSesion(user){
+  setLoginLoading(false);
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app-shell').classList.add('visible');
-  document.getElementById('sb-username').textContent=found.nombre;
-  document.getElementById('sb-role').innerHTML=found.rol==='admin'?'<span class="role-badge role-admin">Administrador</span>':'<span class="role-badge role-tecnico">Técnico</span>';
-  ['nav-usuarios','nav-cierre','nav-config','nav-repuestos'].forEach(id=>document.getElementById(id).style.display=found.rol==='admin'?'flex':'none');
-  document.getElementById('btn-new-tec').style.display=found.rol==='admin'?'flex':'none';
-  if(found.rol==='tecnico'){
+  document.getElementById('sb-username').textContent=user.nombre;
+
+  // Roles: super_admin y dueno tienen acceso admin, tecnico tiene acceso limitado
+  const isAdmin=user.rol==='super_admin'||user.rol==='dueno';
+  const isSuperAdmin=user.rol==='super_admin';
+
+  document.getElementById('sb-role').innerHTML=
+    isSuperAdmin?'<span class="role-badge role-admin">Super Admin</span>':
+    isAdmin?'<span class="role-badge role-admin">Administrador</span>':
+    '<span class="role-badge role-tecnico">Técnico</span>';
+
+  ['nav-usuarios','nav-cierre','nav-config','nav-repuestos'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.style.display=isAdmin?'flex':'none';
+  });
+  const btnNew=document.getElementById('btn-new-tec');
+  if(btnNew) btnNew.style.display=isAdmin?'flex':'none';
+
+  if(!isAdmin){
     document.getElementById('dash-admin').style.display='none';
     document.getElementById('dash-tecnico').style.display='block';
-    renderTecnicoDash(found.tecnicoId);
     document.getElementById('dash-title').textContent='Mi panel';
   } else {
     document.getElementById('dash-admin').style.display='block';
@@ -1410,13 +1458,35 @@ function doLogin(){
   }
   showPage('dashboard',document.getElementById('nav-dashboard'));
 }
+
 function doLogout(){
   currentUser=null;
+  localStorage.removeItem('tt_token');
+  localStorage.removeItem('tt_user');
   document.getElementById('app-shell').classList.remove('visible');
   document.getElementById('login-screen').style.display='flex';
   document.getElementById('login-user').value='';
   document.getElementById('login-pass').value='';
   closeSidebar();
+}
+
+// Restaurar sesión si hay token guardado
+function checkSavedSession(){
+  const params=new URLSearchParams(window.location.search);
+  if(params.get('orden')) return; // página pública, no restaurar sesión
+  try {
+    const token=localStorage.getItem('tt_token');
+    const user=localStorage.getItem('tt_user');
+    if(!token||!user) return;
+    const payload=JSON.parse(atob(token));
+    if(payload.exp < Date.now()){
+      localStorage.removeItem('tt_token');
+      localStorage.removeItem('tt_user');
+      return;
+    }
+    currentUser=JSON.parse(user);
+    activarSesion(currentUser);
+  } catch(e){ /* token inválido, ignorar */ }
 }
 
 // ── DATA ──
@@ -1605,7 +1675,7 @@ function renderWspPreview(){
   const c=tallerConfig;
   const taller=c.nombre||'TallerTech';
   const firma=document.getElementById('cfg-wsp-firma')?.value||c.wspFirma||'⚡ Gracias por preferirnos';
-  const vars={nombre:'Carlos',equipo:'iPhone 14',orden:'ORD-001',falla:'Pantalla rota',taller,saldo:'$15.000',imei:'358743091234567',fecha:today(),link:'https://tuapp.netlify.app?orden=ORD-001',firma};
+  const vars={nombre:'Carlos',equipo:'iPhone 14',orden:'ORD-001',falla:'Pantalla rota',taller,saldo:'$15.000',imei:'358743091234567',fecha:today(),link:`${window.location.origin}${window.location.pathname}?orden=ORD-001`,firma};
   const tplR=document.getElementById('cfg-msg-recibida')?.value||c.msgRecibida||MSG_DEFAULT_RECIBIDA;
   const tplL=document.getElementById('cfg-msg-listo')?.value||c.msgListo||MSG_DEFAULT_LISTO;
   const elR=document.getElementById('wsp-preview-recibida');
@@ -3064,6 +3134,7 @@ function initApp(){
 initApp();
 
 updateCommPreview();
+checkSavedSession();
 </script>
 </body>
 </html>
