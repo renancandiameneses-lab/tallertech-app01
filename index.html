@@ -512,6 +512,8 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
       <div class="nav-item" id="nav-customers" onclick="showPage('customers',this)"><span class="nav-icon">👤</span> Clientes</div>
       <div class="nav-item" id="nav-tecnicos" onclick="showPage('tecnicos',this)"><span class="nav-icon">🔧</span> Técnicos</div>
       <div class="nav-item" id="nav-cierre" onclick="showPage('cierre',this)"><span class="nav-icon">📊</span> Cierre mes</div>
+      <div class="nav-item" id="nav-caja" onclick="showPage('caja',this)"><span class="nav-icon">🏦</span> Caja diaria</div>
+      <div class="nav-item" id="nav-auditoria" onclick="showPage('auditoria',this)"><span class="nav-icon">🔍</span> Auditoría</div>
       <div class="nav-item" id="nav-repuestos" onclick="showPage('repuestos',this)"><span class="nav-icon">🔩</span> Repuestos</div>
       <div class="nav-item" id="nav-usuarios" onclick="showPage('usuarios',this)"><span class="nav-icon">🛡️</span> Usuarios</div>
       <div class="nav-item" id="nav-config" onclick="showPage('config',this)"><span class="nav-icon">⚙️</span> Configuración</div>
@@ -521,17 +523,35 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
 
     <!-- Main content -->
     <div class="main" id="main-content">
+      <!-- Banner global (visible para no-superadmin) -->
+      <div id="global-banner" style="display:none;background:rgba(245,166,35,0.12);border-bottom:0.5px solid rgba(245,166,35,0.3);padding:10px 20px;font-size:13px;color:var(--amber);font-weight:500"></div>
+      <!-- Barra de impersonate -->
+      <div id="impersonate-bar" style="display:none;background:rgba(108,138,255,0.12);border-bottom:0.5px solid rgba(108,138,255,0.3);padding:10px 20px;font-size:13px;color:var(--accent);display:none;align-items:center;gap:12px">
+        <span>👁 Modo vista cliente</span>
+        <button class="btn-ghost btn-sm" onclick="volverASuperAdmin()" style="font-size:12px;color:var(--accent)">← Volver a Super Admin</button>
+      </div>
       <div class="main-inner">
 
         <!-- SUPER ADMIN -->
         <div class="page" id="page-superadmin">
           <div class="page-header">
-            <div class="page-title">🏢 Gestión de talleres</div>
+            <div class="page-title">🏢 TallerTech Admin</div>
             <button class="btn" onclick="openModalNuevoTaller()">+ Nuevo taller</button>
           </div>
 
-          <!-- Stats globales -->
+          <!-- Métricas SaaS -->
           <div class="stat-grid" id="sa-stats" style="margin-bottom:20px"></div>
+
+          <!-- Banner global -->
+          <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px">
+            <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:10px">📢 Notificación global — aparece en el dashboard de todos los talleres</div>
+            <div style="display:flex;gap:10px">
+              <input class="form-input" id="sa-banner-input" placeholder="Ej: Mañana habrá mantención entre 02:00-04:00 AM" style="flex:1;margin:0">
+              <button class="btn" onclick="guardarBanner()">Publicar</button>
+              <button class="btn-ghost" onclick="limpiarBanner()">Limpiar</button>
+            </div>
+            <div id="sa-banner-preview" style="display:none;margin-top:10px;padding:10px 12px;background:rgba(245,166,35,0.1);border:0.5px solid rgba(245,166,35,0.3);border-radius:8px;font-size:13px;color:var(--amber)"></div>
+          </div>
 
           <!-- Lista de talleres -->
           <div id="sa-talleres-list"></div>
@@ -650,7 +670,7 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
 
         <!-- ÓRDENES -->
         <div class="page" id="page-orders">
-          <div class="page-header"><div class="page-title">Órdenes</div><button class="btn" onclick="openNewOrder()">+ Nueva</button></div>
+          <div class="page-header"><div class="page-title">Órdenes</div><div style="display:flex;gap:8px"><button class="btn-ghost" onclick="exportarOrdenesCSV()">⬇️ CSV</button><button class="btn" onclick="openNewOrder()">+ Nueva</button></div></div>
           <!-- Desktop table -->
           <div class="table-wrap desktop-table-wrap">
             <div class="table-header">
@@ -672,7 +692,7 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
 
         <!-- CLIENTES -->
         <div class="page" id="page-customers">
-          <div class="page-header"><div class="page-title">Clientes</div><button class="btn" onclick="openNewOrder()">+ Nueva orden</button></div>
+          <div class="page-header"><div class="page-title">Clientes</div><div style="display:flex;gap:8px"><button class="btn-ghost" onclick="exportarClientesCSV()">⬇️ CSV</button><button class="btn" onclick="openNewOrder()">+ Nueva orden</button></div></div>
           <div id="customers-list"></div>
         </div>
 
@@ -946,6 +966,7 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
           <div class="page-header">
             <div class="page-title">Repuestos e inventario</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-ghost" onclick="exportarRepuestosCSV()">⬇️ Exportar CSV</button>
               <button class="btn-ghost" onclick="openModal('modal-import-excel')" style="display:flex;align-items:center;gap:6px">📥 Importar Excel</button>
               <button class="btn" onclick="openModal('modal-new-repuesto')">+ Nuevo repuesto</button>
             </div>
@@ -981,9 +1002,131 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
         <div class="page" id="page-cierre">
           <div class="page-header">
             <div class="page-title">Cierre de mes</div>
-            <select id="cierre-mes" class="form-select" style="width:130px;font-size:13px;padding:8px 12px" onchange="renderCierre()"><option value="marzo">Marzo 2026</option><option value="febrero">Febrero 2026</option><option value="enero">Enero 2026</option></select>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-ghost" onclick="exportarCierreCSV()">⬇️ Exportar CSV</button>
+              <select id="cierre-mes" class="form-select" style="width:130px;font-size:13px;padding:8px 12px" onchange="renderCierre()"><option value="marzo">Marzo 2026</option><option value="febrero">Febrero 2026</option><option value="enero">Enero 2026</option></select>
+            </div>
           </div>
           <div id="cierre-content"></div>
+        </div>
+
+        <!-- CAJA DIARIA -->
+        <div class="page" id="page-caja">
+          <div class="page-header">
+            <div class="page-title">🏦 Caja diaria</div>
+            <div style="display:flex;gap:8px">
+              <button class="btn-ghost" onclick="exportarCajaCSV()">⬇️ Exportar CSV</button>
+              <button class="btn" id="btn-caja-accion" onclick="accionCaja()">Abrir caja</button>
+            </div>
+          </div>
+
+          <!-- Estado actual de caja -->
+          <div id="caja-estado-wrap" style="background:var(--bg2);border:0.5px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+              <div id="caja-estado-dot" style="width:12px;height:12px;border-radius:50%;background:var(--red);flex-shrink:0"></div>
+              <div id="caja-estado-label" style="font-size:15px;font-weight:500;color:var(--text)">Caja cerrada</div>
+              <div id="caja-hora" style="font-size:12px;color:var(--text2);margin-left:auto"></div>
+            </div>
+            <div class="stat-grid" id="caja-stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+          </div>
+
+          <!-- Historial de cajas -->
+          <div class="table-wrap">
+            <div class="table-header">
+              <div class="table-title">Historial de cajas</div>
+            </div>
+            <div id="caja-historial"></div>
+          </div>
+        </div>
+
+        <!-- MODAL ABRIR CAJA -->
+        <div class="modal-overlay" id="modal-abrir-caja">
+          <div class="modal">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+              <div class="modal-title">🏦 Abrir caja del día</div>
+              <button class="modal-close" onclick="closeModal('modal-abrir-caja')">✕</button>
+            </div>
+            <div class="form-row">
+              <div class="form-label">Saldo inicial en efectivo ($)</div>
+              <input class="form-input" id="caja-saldo-inicial" type="number" inputmode="numeric" placeholder="Ej: 50000">
+            </div>
+            <div class="form-row">
+              <div class="form-label">Responsable de caja</div>
+              <input class="form-input" id="caja-responsable" placeholder="Nombre">
+            </div>
+            <div class="form-row">
+              <div class="form-label">Observaciones (opcional)</div>
+              <input class="form-input" id="caja-obs-abrir" placeholder="Ej: Turno mañana">
+            </div>
+            <div class="modal-actions">
+              <button class="btn-ghost" onclick="closeModal('modal-abrir-caja')">Cancelar</button>
+              <button class="btn" onclick="abrirCaja()">✅ Abrir caja</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL CERRAR CAJA -->
+        <div class="modal-overlay" id="modal-cerrar-caja">
+          <div class="modal">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+              <div class="modal-title">🔒 Cerrar caja</div>
+              <button class="modal-close" onclick="closeModal('modal-cerrar-caja')">✕</button>
+            </div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.6;padding:10px 12px;background:rgba(108,138,255,0.07);border-radius:8px;border:0.5px solid rgba(108,138,255,0.2)">
+              Ingresa los montos reales contados al cierre. Se compararán con los registrados en el sistema.
+            </div>
+            <div class="form-grid">
+              <div class="form-row">
+                <div class="form-label">💵 Efectivo ($)</div>
+                <input class="form-input" id="cierre-efectivo" type="number" inputmode="numeric" placeholder="0">
+              </div>
+              <div class="form-row">
+                <div class="form-label">💳 Tarjeta Transbank ($)</div>
+                <input class="form-input" id="cierre-tarjeta" type="number" inputmode="numeric" placeholder="0">
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-row">
+                <div class="form-label">🏦 Transferencia ($)</div>
+                <input class="form-input" id="cierre-transferencia" type="number" inputmode="numeric" placeholder="0">
+              </div>
+              <div class="form-row">
+                <div class="form-label">Observaciones</div>
+                <input class="form-input" id="caja-obs-cerrar" placeholder="Ej: Cuadre correcto">
+              </div>
+            </div>
+            <div id="cierre-diferencia" style="display:none;margin-top:8px;padding:10px 12px;border-radius:8px;font-size:13px"></div>
+            <div class="modal-actions">
+              <button class="btn-ghost" onclick="closeModal('modal-cerrar-caja')">Cancelar</button>
+              <button class="btn" onclick="cerrarCaja()">🔒 Cerrar caja</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AUDITORÍA -->
+        <div class="page" id="page-auditoria">
+          <div class="page-header">
+            <div class="page-title">🔍 Log de auditoría</div>
+            <button class="btn-ghost" onclick="exportarAuditoriaCSV()">⬇️ Exportar CSV</button>
+          </div>
+          <div style="background:rgba(240,92,92,0.07);border:0.5px solid rgba(240,92,92,0.2);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--red);margin-bottom:16px;line-height:1.5">
+            🔒 Este registro es <strong>de solo lectura</strong>. Los empleados no pueden verlo ni modificarlo. Se registran automáticamente todos los eventos críticos del sistema.
+          </div>
+          <div class="table-wrap">
+            <div class="table-header" style="flex-wrap:wrap;gap:8px">
+              <div class="table-title">Eventos registrados</div>
+              <select id="auditoria-filtro" class="form-select" style="width:160px;font-size:13px;padding:7px 12px" onchange="renderAuditoria()">
+                <option value="">Todos los eventos</option>
+                <option value="pago">Pagos</option>
+                <option value="orden">Órdenes</option>
+                <option value="precio">Cambios de precio</option>
+                <option value="usuario">Usuarios</option>
+              </select>
+            </div>
+            <div id="auditoria-list"></div>
+          </div>
         </div>
 
         <!-- USUARIOS -->
@@ -1356,18 +1499,21 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
     <div class="modal-handle"></div>
     <div class="modal-header"><div class="modal-title">Nuevo usuario</div><button class="modal-close" onclick="closeModal('modal-new-user')">✕</button></div>
     <div class="form-grid">
-      <div class="form-row"><div class="form-label">Nombre</div><input class="form-input" id="nu-nombre" placeholder="Nombre completo"></div>
-      <div class="form-row"><div class="form-label">Usuario</div><input class="form-input" id="nu-user" placeholder="usuario"></div>
+      <div class="form-row"><div class="form-label">Nombre *</div><input class="form-input" id="nu-nombre" placeholder="Nombre completo"></div>
+      <div class="form-row"><div class="form-label">Email *</div><input class="form-input" id="nu-user" placeholder="email@correo.com" type="email"></div>
     </div>
     <div class="form-grid">
-      <div class="form-row"><div class="form-label">Contraseña</div><input class="form-input" id="nu-pass" type="password" placeholder="••••••••"></div>
-      <div class="form-row"><div class="form-label">Rol</div><select class="form-select" id="nu-rol"><option value="admin">Admin</option><option value="tecnico">Técnico</option></select></div>
+      <div class="form-row"><div class="form-label">Contraseña *</div><input class="form-input" id="nu-pass" type="password" placeholder="Mínimo 6 caracteres"></div>
+      <div class="form-row">
+        <div class="form-label">Rol</div>
+        <select class="form-select" id="nu-rol">
+          <option value="tecnico">Técnico</option>
+          <option value="recepcionista">Recepcionista</option>
+        </select>
+      </div>
     </div>
-    <div class="form-grid">
-      <div class="form-row"><div class="form-label">Plan</div><select class="form-select" id="nu-plan"><option>Básico</option><option>Pro</option><option>Enterprise</option></select></div>
-      <div class="form-row"><div class="form-label">Estado</div><select class="form-select" id="nu-estado"><option value="active">Activo</option><option value="suspended">Suspendido</option></select></div>
-    </div>
-    <div class="modal-actions"><button class="btn-ghost" onclick="closeModal('modal-new-user')">Cancelar</button><button class="btn" onclick="saveNewUser()">Crear</button></div>
+    <div class="form-row"><div class="form-label">Estado</div><select class="form-select" id="nu-estado"><option value="active">Activo</option><option value="suspended">Suspendido</option></select></div>
+    <div class="modal-actions"><button class="btn-ghost" onclick="closeModal('modal-new-user')">Cancelar</button><button class="btn" onclick="saveNewUser()">Crear usuario</button></div>
   </div>
 </div>
 
@@ -1509,60 +1655,69 @@ async function doLogin(){
 }
 
 function activarSesion(user){
-  console.log('🔐 activarSesion - rol:', user.rol, '| nombre:', user.nombre);
   setLoginLoading(false);
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app-shell').classList.add('visible');
   document.getElementById('sb-username').textContent=user.nombre;
 
-  // Declarar variables de rol PRIMERO
   const isSuperAdmin = user.rol==='super_admin';
-  const isAdmin = user.rol==='super_admin' || user.rol==='dueno';
-
-  console.log('👤 isSuperAdmin:', isSuperAdmin, '| isAdmin:', isAdmin);
+  const isDueno = user.rol==='dueno';
+  const isTecnico = user.rol==='tecnico' || user.rol==='recepcionista';
+  const isAdmin = isSuperAdmin || isDueno;
 
   // Badge de rol
-  document.getElementById('sb-role').innerHTML=
-    isSuperAdmin?'<span class="role-badge role-admin">Super Admin</span>':
-    isAdmin?'<span class="role-badge role-admin">Administrador</span>':
-    '<span class="role-badge role-tecnico">Técnico</span>';
+  const badges = {
+    super_admin:'<span class="role-badge role-admin">Super Admin</span>',
+    dueno:'<span class="role-badge role-admin">Administrador</span>',
+    tecnico:'<span class="role-badge role-tecnico">Técnico</span>',
+    recepcionista:'<span class="role-badge role-tecnico">Recepcionista</span>'
+  };
+  document.getElementById('sb-role').innerHTML = badges[user.rol] || badges.tecnico;
 
-  // Super Admin — panel exclusivo
+  // Barra de impersonate
+  const impBar = document.getElementById('impersonate-bar');
+  if(impBar) impBar.style.display = user.impersonando ? 'flex' : 'none';
+
+  // Banner global (no mostrar al super admin)
+  checkBannerGlobal();
+
+  // ── SUPER ADMIN ──
   const navSA = document.getElementById('nav-superadmin');
-  if(navSA){
-    navSA.style.display = isSuperAdmin ? 'flex' : 'none';
-    console.log('🏢 nav-superadmin display:', navSA.style.display);
-  }
+  if(navSA) navSA.style.display = isSuperAdmin ? 'flex' : 'none';
 
   if(isSuperAdmin){
-    console.log('✅ Cargando panel Super Admin...');
     ['nav-orders','nav-customers','nav-tecnicos','nav-cierre','nav-repuestos','nav-usuarios'].forEach(id=>{
-      const el=document.getElementById(id);
-      if(el) el.style.display='none';
+      const el=document.getElementById(id); if(el) el.style.display='none';
     });
     showPage('superadmin', document.getElementById('nav-superadmin'));
     cargarTalleres();
     return;
   }
 
-  // Dueño o Técnico
-  ['nav-usuarios','nav-cierre','nav-config','nav-repuestos'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el) el.style.display=isAdmin?'flex':'none';
-  });
-  const btnNew=document.getElementById('btn-new-tec');
-  if(btnNew) btnNew.style.display=isAdmin?'flex':'none';
-
-  if(!isAdmin){
+  // ── TÉCNICO / RECEPCIONISTA — restricciones estrictas ──
+  if(isTecnico){
+    ['nav-cierre','nav-config','nav-usuarios','nav-repuestos','nav-caja','nav-auditoria'].forEach(id=>{
+      const el=document.getElementById(id); if(el) el.style.display='none';
+    });
+    const btnNew=document.getElementById('btn-new-tec');
+    if(btnNew) btnNew.style.display='none';
     document.getElementById('dash-admin').style.display='none';
     document.getElementById('dash-tecnico').style.display='block';
     document.getElementById('dash-title').textContent='Mi panel';
-  } else {
-    document.getElementById('dash-admin').style.display='block';
-    document.getElementById('dash-tecnico').style.display='none';
-    document.getElementById('dash-title').textContent='Dashboard';
-    updateDashStats();
+    showPage('dashboard',document.getElementById('nav-dashboard'));
+    return;
   }
+
+  // ── DUEÑO ──
+  ['nav-usuarios','nav-cierre','nav-config','nav-repuestos','nav-caja','nav-auditoria'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.style.display='flex';
+  });
+  const btnNew=document.getElementById('btn-new-tec');
+  if(btnNew) btnNew.style.display='flex';
+  document.getElementById('dash-admin').style.display='block';
+  document.getElementById('dash-tecnico').style.display='none';
+  document.getElementById('dash-title').textContent='Dashboard';
+  updateDashStats();
   showPage('dashboard',document.getElementById('nav-dashboard'));
 }
 
@@ -2750,6 +2905,8 @@ function showPage(name,el){
   if(name==='cierre')renderCierre();
   if(name==='config'){loadConfigToForm();renderTCPreview();}
   if(name==='usuarios')renderUsuarios();
+  if(name==='caja')renderCajaDashboard();
+  if(name==='auditoria')renderAuditoria();
 }
 function openModal(id){document.getElementById(id).classList.add('open')}
 function closeModal(id){document.getElementById(id).classList.remove('open')}
@@ -3263,14 +3420,45 @@ async function cargarTalleres(){
 }
 
 function renderTalleres(talleres){
-  _talleresCache = talleres; // guardar para edición
-  const activos=talleres.filter(t=>t.activo).length;
+  _talleresCache = talleres;
+  const activos = talleres.filter(t=>t.activo).length;
+  const inactivos = talleres.length - activos;
+  const mrr = activos * 15000;
+  const churn = talleres.length > 0 ? Math.round((inactivos/talleres.length)*100) : 0;
+  const totalOrdenes = talleres.reduce((s,t)=>s+(t.ordenes||0),0);
+
   document.getElementById('sa-stats').innerHTML=`
-    <div class="stat-card"><div class="stat-label">Total talleres</div><div class="stat-value">${talleres.length}</div></div>
-    <div class="stat-card"><div class="stat-label">Activos</div><div class="stat-value c-green">${activos}</div></div>
-    <div class="stat-card"><div class="stat-label">Inactivos</div><div class="stat-value c-amber">${talleres.length-activos}</div></div>
-    <div class="stat-card"><div class="stat-label">Ingresos est.</div><div class="stat-value c-accent">${fmt(activos*15000)}</div></div>
+    <div class="stat-card">
+      <div class="stat-label">MRR</div>
+      <div class="stat-value c-accent">${fmt(mrr)}</div>
+      <div class="stat-sub">${activos} taller${activos!==1?'es':''} activo${activos!==1?'s':''}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Churn rate</div>
+      <div class="stat-value ${churn>20?'c-red':'c-green'}">${churn}%</div>
+      <div class="stat-sub">${inactivos} inactivo${inactivos!==1?'s':''}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Órdenes totales</div>
+      <div class="stat-value">${totalOrdenes}</div>
+      <div class="stat-sub">Volumen procesado</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total talleres</div>
+      <div class="stat-value">${talleres.length}</div>
+      <div class="stat-sub">Registrados</div>
+    </div>
   `;
+
+  // Mostrar banner activo
+  const banner = localStorage.getItem('tt_banner');
+  const preview = document.getElementById('sa-banner-preview');
+  const input = document.getElementById('sa-banner-input');
+  if(banner && preview && input){
+    input.value = banner;
+    preview.style.display = 'block';
+    preview.textContent = '📢 ' + banner;
+  }
 
   if(!talleres.length){
     document.getElementById('sa-talleres-list').innerHTML=`
@@ -3282,29 +3470,43 @@ function renderTalleres(talleres){
     return;
   }
 
-  document.getElementById('sa-talleres-list').innerHTML=talleres.map(t=>`
-    <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:10px">
+  const planColors = {basico:'var(--text2)',pro:'var(--accent)',enterprise:'var(--amber)'};
+  const planLabels = {basico:'Básico',pro:'Pro',enterprise:'Enterprise'};
+
+  document.getElementById('sa-talleres-list').innerHTML = talleres.map(t => {
+    const plan = t.plan || 'basico';
+    const planColor = planColors[plan] || 'var(--text2)';
+    const planLabel = planLabels[plan] || plan;
+    const estadoColor = t.activo ? 'rgba(52,201,123,0.12)' : 'rgba(240,92,92,0.1)';
+    const estadoTextColor = t.activo ? 'var(--green)' : 'var(--red)';
+    const estadoLabel = t.activo ? '✅ Activo' : '❌ Inactivo';
+    const bgIcon = t.activo ? 'rgba(108,138,255,0.15)' : 'rgba(255,255,255,0.05)';
+
+    return `<div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:10px">
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <div style="width:40px;height:40px;border-radius:10px;background:${t.activo?'rgba(108,138,255,0.15)':'rgba(255,255,255,0.05)'};display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🏪</div>
+        <div style="width:44px;height:44px;border-radius:10px;background:${bgIcon};display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🏪</div>
         <div style="flex:1;min-width:0">
           <div style="font-size:15px;font-weight:500;color:var(--text)">${t.nombre}</div>
-          <div style="font-size:12px;color:var(--text2)">${t.email||'Sin email'} · ${t.plan||'básico'}</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px">${t.email||'Sin email'}</div>
+          <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+            <span style="font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(108,138,255,0.1);color:${planColor};font-weight:500">${planLabel}</span>
+            <span style="font-size:11px;color:var(--text2)">${t.ordenes||0} órdenes</span>
+            <span style="font-size:11px;color:var(--text2)">${t.usuarios||0} usuarios</span>
+          </div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
-          <span style="font-size:11px;padding:3px 10px;border-radius:20px;background:${t.activo?'rgba(52,201,123,0.12)':'rgba(240,92,92,0.1)'};color:${t.activo?'var(--green)':'var(--red)'}">
-            ${t.activo?'✅ Activo':'❌ Inactivo'}
-          </span>
-          <span style="font-size:11px;color:var(--text2)">${t.ordenes} órdenes</span>
-          <button class="btn-ghost btn-sm" onclick="abrirEditarTallerById('${t.id}')" style="font-size:12px">✏️ Editar</button>
-          <button class="btn-ghost btn-sm" onclick="toggleTaller('${t.id}',${!t.activo})" style="font-size:12px">
-            ${t.activo?'Desactivar':'Activar'}
-          </button>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end">
+          <span style="font-size:11px;padding:3px 10px;border-radius:20px;background:${estadoColor};color:${estadoTextColor}">${estadoLabel}</span>
+          <button class="btn-ghost btn-sm" onclick="impersonarTaller('${t.id}')" style="font-size:11px;color:var(--accent)">👁 Ver como cliente</button>
+          <button class="btn-ghost btn-sm" onclick="abrirEditarTallerById('${t.id}')" style="font-size:11px">✏️ Editar</button>
+          ${t.activo
+            ? `<button class="btn-ghost btn-sm" onclick="toggleTaller('${t.id}',false)" style="font-size:11px;color:var(--red);border-color:rgba(240,92,92,0.3)">🔴 Suspender</button>`
+            : `<button class="btn-ghost btn-sm" onclick="toggleTaller('${t.id}',true)" style="font-size:11px;color:var(--green)">✅ Activar</button>`
+          }
         </div>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
-
 function openModalNuevoTaller(){
   ['nt-nombre','nt-email','nt-telefono','nt-dueno-nombre','nt-dueno-email','nt-dueno-pass'].forEach(id=>{
     const el=document.getElementById(id);
@@ -3411,6 +3613,397 @@ async function toggleTaller(tallerId, activar){
     showToast('❌',`Error: ${e.message}`);
   }
 }
+
+// ── BANNER GLOBAL ──────────────────────────────────────────
+function guardarBanner(){
+  const msg = document.getElementById('sa-banner-input').value.trim();
+  if(!msg){ showToast('⚠️','Escribe un mensaje'); return; }
+  localStorage.setItem('tt_banner', msg);
+  const preview = document.getElementById('sa-banner-preview');
+  preview.style.display = 'block';
+  preview.textContent = '📢 ' + msg;
+  checkBannerGlobal();
+  showToast('📢','Banner publicado en todos los talleres');
+}
+
+function limpiarBanner(){
+  localStorage.removeItem('tt_banner');
+  document.getElementById('sa-banner-input').value = '';
+  const preview = document.getElementById('sa-banner-preview');
+  if(preview) preview.style.display = 'none';
+  checkBannerGlobal();
+  showToast('🗑️','Banner eliminado');
+}
+
+function checkBannerGlobal(){
+  const banner = localStorage.getItem('tt_banner');
+  const el = document.getElementById('global-banner');
+  if(!el) return;
+  if(banner && currentUser?.rol !== 'super_admin'){
+    el.textContent = '📢 ' + banner;
+    el.style.display = 'block';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+// ── IMPERSONATE ────────────────────────────────────────────
+function impersonarTaller(tallerId){
+  const t = _talleresCache.find(x => x.id === tallerId);
+  if(!t){ showToast('⚠️','Taller no encontrado'); return; }
+  // Guardar sesión real para poder volver
+  localStorage.setItem('tt_token_real', localStorage.getItem('tt_token'));
+  localStorage.setItem('tt_user_real', localStorage.getItem('tt_user'));
+  // Crear sesión simulada de dueño de ese taller
+  const fakeUser = {
+    id: 'impersonate-' + tallerId,
+    nombre: '👁 ' + t.nombre + ' (Vista cliente)',
+    email: t.email || '',
+    rol: 'dueno',
+    taller_id: tallerId,
+    impersonando: true
+  };
+  const fakePayload = {...fakeUser, exp: Date.now() + 3600000};
+  const fakeToken = btoa(JSON.stringify(fakePayload));
+  localStorage.setItem('tt_token', fakeToken);
+  localStorage.setItem('tt_user', JSON.stringify(fakeUser));
+  currentUser = fakeUser;
+  activarSesion(fakeUser);
+  showToast('👁','Viendo como: ' + t.nombre);
+}
+
+function volverASuperAdmin(){
+  const tokenReal = localStorage.getItem('tt_token_real');
+  const userReal = localStorage.getItem('tt_user_real');
+  if(!tokenReal){ doLogout(); return; }
+  localStorage.setItem('tt_token', tokenReal);
+  localStorage.setItem('tt_user', userReal);
+  localStorage.removeItem('tt_token_real');
+  localStorage.removeItem('tt_user_real');
+  currentUser = JSON.parse(userReal);
+  activarSesion(currentUser);
+  showToast('🔙','De vuelta como Super Admin');
+}
+
+// ════════════════════════════════════════════
+// FASE 2: CONTROL FINANCIERO Y AUDITORÍA
+// ════════════════════════════════════════════
+
+// ── AUDITORÍA ───────────────────────────────
+let auditoriaLog = [];
+
+function registrarAuditoria(tipo, descripcion, usuario){
+  auditoriaLog.unshift({
+    id: Date.now(),
+    tipo,
+    descripcion,
+    usuario: usuario || currentUser?.nombre || 'Sistema',
+    fecha: today(),
+    hora: now()
+  });
+  // Guardar en localStorage
+  try{ localStorage.setItem('tt_auditoria', JSON.stringify(auditoriaLog.slice(0,500))); }catch(e){}
+}
+
+function cargarAuditoria(){
+  try{
+    const raw = localStorage.getItem('tt_auditoria');
+    if(raw) auditoriaLog = JSON.parse(raw);
+  }catch(e){}
+}
+
+function renderAuditoria(){
+  const filtro = document.getElementById('auditoria-filtro')?.value || '';
+  const lista = filtro ? auditoriaLog.filter(e=>e.tipo===filtro) : auditoriaLog;
+  const el = document.getElementById('auditoria-list');
+  if(!el) return;
+
+  if(!lista.length){
+    el.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text2)">Sin eventos registrados aún</div>`;
+    return;
+  }
+
+  const iconos = {pago:'💰',orden:'📋',precio:'✏️',usuario:'👤',sistema:'⚙️'};
+  const colores = {pago:'var(--green)',orden:'var(--accent)',precio:'var(--amber)',usuario:'var(--purple)',sistema:'var(--text2)'};
+
+  el.innerHTML = lista.map(e=>`
+    <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:0.5px solid var(--border)">
+      <div style="width:32px;height:32px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">${iconos[e.tipo]||'📌'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;color:var(--text)">${e.descripcion}</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:3px">Por <strong>${e.usuario}</strong> · ${e.fecha} ${e.hora}</div>
+      </div>
+      <span style="font-size:10px;padding:2px 8px;border-radius:20px;background:var(--bg3);color:${colores[e.tipo]||'var(--text2)'};flex-shrink:0">${e.tipo}</span>
+    </div>
+  `).join('');
+}
+
+function exportarAuditoriaCSV(){
+  const rows = [['Tipo','Descripción','Usuario','Fecha','Hora']];
+  auditoriaLog.forEach(e=>rows.push([e.tipo,e.descripcion,e.usuario,e.fecha,e.hora]));
+  descargarCSV(rows, 'auditoria_tallertech.csv');
+  showToast('⬇️','Exportando auditoría...');
+}
+
+// ── CAJA DIARIA ────────────────────────────
+let cajaActual = null;
+let cajaHistorial = [];
+
+function cargarCaja(){
+  try{
+    const c = localStorage.getItem('tt_caja_actual');
+    const h = localStorage.getItem('tt_caja_historial');
+    if(c) cajaActual = JSON.parse(c);
+    if(h) cajaHistorial = JSON.parse(h);
+  }catch(e){}
+}
+
+function guardarCaja(){
+  try{
+    localStorage.setItem('tt_caja_actual', JSON.stringify(cajaActual));
+    localStorage.setItem('tt_caja_historial', JSON.stringify(cajaHistorial.slice(0,60)));
+  }catch(e){}
+}
+
+function accionCaja(){
+  if(!cajaActual || cajaActual.estado==='cerrada'){
+    document.getElementById('caja-responsable').value = currentUser?.nombre||'';
+    document.getElementById('caja-saldo-inicial').value='';
+    document.getElementById('caja-obs-abrir').value='';
+    openModal('modal-abrir-caja');
+  } else {
+    // Pre-calcular totales desde órdenes del día
+    const hoy = today();
+    const pagosHoy = ordersData.flatMap(o=>o.pagos||[]).filter(p=>p.fecha===hoy);
+    const efectivo = pagosHoy.filter(p=>p.metodo==='Efectivo').reduce((s,p)=>s+p.monto,0);
+    const tarjeta = pagosHoy.filter(p=>p.metodo==='Débito'||p.metodo==='Tarjeta').reduce((s,p)=>s+p.monto,0);
+    const transferencia = pagosHoy.filter(p=>p.metodo==='Transferencia').reduce((s,p)=>s+p.monto,0);
+    document.getElementById('cierre-efectivo').value = efectivo||'';
+    document.getElementById('cierre-tarjeta').value = tarjeta||'';
+    document.getElementById('cierre-transferencia').value = transferencia||'';
+    document.getElementById('caja-obs-cerrar').value='';
+    document.getElementById('cierre-diferencia').style.display='none';
+    openModal('modal-cerrar-caja');
+  }
+}
+
+function abrirCaja(){
+  const saldoInicial = parseFloat(document.getElementById('caja-saldo-inicial').value)||0;
+  const responsable = document.getElementById('caja-responsable').value.trim()||currentUser?.nombre||'—';
+  cajaActual = {
+    estado:'abierta',
+    responsable,
+    saldoInicial,
+    fechaApertura: today(),
+    horaApertura: now(),
+    obs: document.getElementById('caja-obs-abrir').value.trim()
+  };
+  guardarCaja();
+  closeModal('modal-abrir-caja');
+  renderCajaDashboard();
+  registrarAuditoria('sistema',`Caja abierta por ${responsable} con saldo inicial ${fmt(saldoInicial)}`);
+  showToast('✅','Caja abierta correctamente');
+}
+
+function cerrarCaja(){
+  const efectivo = parseFloat(document.getElementById('cierre-efectivo').value)||0;
+  const tarjeta = parseFloat(document.getElementById('cierre-tarjeta').value)||0;
+  const transferencia = parseFloat(document.getElementById('cierre-transferencia').value)||0;
+  const obs = document.getElementById('caja-obs-cerrar').value.trim();
+  const totalContado = efectivo + tarjeta + transferencia;
+
+  // Calcular ventas del día desde órdenes
+  const hoy = today();
+  const pagosHoy = ordersData.flatMap(o=>o.pagos||[]).filter(p=>p.fecha===hoy);
+  const totalSistema = pagosHoy.reduce((s,p)=>s+p.monto,0);
+  const diferencia = totalContado - (totalSistema + (cajaActual?.saldoInicial||0));
+
+  // Mostrar diferencia
+  const divDif = document.getElementById('cierre-diferencia');
+  divDif.style.display='block';
+  if(Math.abs(diferencia)<100){
+    divDif.style.background='rgba(52,201,123,0.1)';
+    divDif.style.border='0.5px solid rgba(52,201,123,0.3)';
+    divDif.style.color='var(--green)';
+    divDif.textContent=`✅ Caja cuadrada. Diferencia: ${fmt(Math.abs(diferencia))}`;
+  } else {
+    divDif.style.background='rgba(240,92,92,0.1)';
+    divDif.style.border='0.5px solid rgba(240,92,92,0.3)';
+    divDif.style.color='var(--red)';
+    divDif.textContent=`⚠️ Diferencia de ${fmt(Math.abs(diferencia))} — ${diferencia>0?'sobrante':'faltante'}`;
+  }
+
+  const registroCierre = {
+    ...cajaActual,
+    estado:'cerrada',
+    fechaCierre: today(),
+    horaCierre: now(),
+    efectivo, tarjeta, transferencia,
+    totalContado,
+    totalSistema,
+    diferencia,
+    obsCierre: obs
+  };
+  cajaHistorial.unshift(registroCierre);
+  cajaActual = {estado:'cerrada'};
+  guardarCaja();
+  registrarAuditoria('sistema',`Caja cerrada. Total contado: ${fmt(totalContado)}. Diferencia: ${fmt(diferencia)}`);
+
+  closeModal('modal-cerrar-caja');
+  renderCajaDashboard();
+  showToast('🔒','Caja cerrada y registrada');
+}
+
+function renderCajaDashboard(){
+  const abierta = cajaActual && cajaActual.estado==='abierta';
+  const dot = document.getElementById('caja-estado-dot');
+  const label = document.getElementById('caja-estado-label');
+  const hora = document.getElementById('caja-hora');
+  const btn = document.getElementById('btn-caja-accion');
+
+  if(dot) dot.style.background = abierta?'var(--green)':'var(--red)';
+  if(label) label.textContent = abierta?`Caja abierta — ${cajaActual.responsable}`:'Caja cerrada';
+  if(hora) hora.textContent = abierta?`Desde ${cajaActual.horaApertura}`:'';
+  if(btn){ btn.textContent = abierta?'Cerrar caja':'Abrir caja'; btn.style.background=abierta?'var(--red)':'var(--accent)'; }
+
+  // Stats del día
+  const hoy = today();
+  const pagosHoy = ordersData.flatMap(o=>o.pagos||[]).filter(p=>p.fecha===hoy);
+  const efectivoHoy = pagosHoy.filter(p=>p.metodo==='Efectivo').reduce((s,p)=>s+p.monto,0);
+  const tarjetaHoy = pagosHoy.filter(p=>p.metodo==='Débito'||p.metodo==='Tarjeta').reduce((s,p)=>s+p.monto,0);
+  const transHoy = pagosHoy.filter(p=>p.metodo==='Transferencia').reduce((s,p)=>s+p.monto,0);
+  const totalHoy = efectivoHoy+tarjetaHoy+transHoy;
+
+  const stats = document.getElementById('caja-stats');
+  if(stats) stats.innerHTML=`
+    <div class="stat-card"><div class="stat-label">Total del día</div><div class="stat-value">${fmt(totalHoy)}</div></div>
+    <div class="stat-card"><div class="stat-label">💵 Efectivo</div><div class="stat-value c-green">${fmt(efectivoHoy)}</div></div>
+    <div class="stat-card"><div class="stat-label">💳 Tarjeta</div><div class="stat-value c-accent">${fmt(tarjetaHoy)}</div></div>
+    <div class="stat-card"><div class="stat-label">🏦 Transferencia</div><div class="stat-value c-amber">${fmt(transHoy)}</div></div>
+  `;
+
+  // Historial
+  const hist = document.getElementById('caja-historial');
+  if(hist){
+    if(!cajaHistorial.length){
+      hist.innerHTML=`<div style="text-align:center;padding:30px;color:var(--text2)">Sin cajas registradas aún</div>`;
+    } else {
+      hist.innerHTML=cajaHistorial.slice(0,20).map(c=>`
+        <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--text)">${c.fechaApertura} ${c.horaApertura} → ${c.fechaCierre||'Abierta'} ${c.horaCierre||''}</div>
+              <div style="font-size:12px;color:var(--text2)">${c.responsable||'—'} · Saldo inicial: ${fmt(c.saldoInicial||0)}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:15px;font-weight:500;color:var(--text)">${fmt(c.totalContado||0)}</div>
+              ${c.diferencia!==undefined?`<div style="font-size:11px;color:${Math.abs(c.diferencia)<100?'var(--green)':'var(--red)'}">Dif: ${fmt(c.diferencia)}</div>`:''}
+            </div>
+          </div>
+          ${c.efectivo!==undefined?`<div style="display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--text2)"><span>💵 ${fmt(c.efectivo)}</span><span>💳 ${fmt(c.tarjeta)}</span><span>🏦 ${fmt(c.transferencia)}</span></div>`:''}
+        </div>
+      `).join('');
+    }
+  }
+}
+
+function exportarCajaCSV(){
+  const rows=[['Fecha apertura','Hora apertura','Fecha cierre','Hora cierre','Responsable','Saldo inicial','Efectivo','Tarjeta','Transferencia','Total contado','Diferencia']];
+  cajaHistorial.forEach(c=>rows.push([c.fechaApertura,c.horaApertura,c.fechaCierre||'',c.horaCierre||'',c.responsable||'',c.saldoInicial||0,c.efectivo||0,c.tarjeta||0,c.transferencia||0,c.totalContado||0,c.diferencia||0]));
+  descargarCSV(rows,'caja_diaria_tallertech.csv');
+  showToast('⬇️','Exportando caja...');
+}
+
+// ── KARDEX ─────────────────────────────────
+let kardexMovimientos = [];
+
+function cargarKardex(){
+  try{
+    const raw=localStorage.getItem('tt_kardex');
+    if(raw) kardexMovimientos=JSON.parse(raw);
+  }catch(e){}
+}
+
+function registrarMovimientoKardex(repuestoNombre, tipo, cantidad, obs){
+  kardexMovimientos.unshift({
+    id:Date.now(), repuestoNombre, tipo, cantidad,
+    obs:obs||'', usuario:currentUser?.nombre||'Sistema',
+    fecha:today(), hora:now()
+  });
+  try{localStorage.setItem('tt_kardex',JSON.stringify(kardexMovimientos.slice(0,1000)));}catch(e){}
+}
+
+function abrirKardex(nombre){
+  const movs = kardexMovimientos.filter(m=>m.repuestoNombre===nombre);
+  const tipoColors={entrada:'var(--green)',salida:'var(--red)',ajuste:'var(--amber)'};
+  const tipoIcons={entrada:'📥',salida:'📤',ajuste:'🔧'};
+
+  // Show in a toast-like modal using existing modal infrastructure
+  showToast('📦',`Kardex: ${nombre} — ${movs.length} movimientos`);
+}
+
+// ── EXPORTACIÓN CSV GENERAL ─────────────────
+function descargarCSV(rows, filename){
+  const bom='\uFEFF';
+  const csv=bom+rows.map(r=>r.map(c=>`"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportarOrdenesCSV(){
+  const rows=[['ID','Cliente','Teléfono','Equipo','Tipo','Falla','IMEI','Estado','Técnico','Total','Abono','Saldo','Fecha']];
+  ordersData.forEach(o=>{
+    const saldo=Math.max(0,o.total-o.abono);
+    rows.push([o.id,o.cliente,o.tel,o.equipo,o.tipo,o.falla,o.serial||'',o.estado,o.tecnico,o.total,o.abono,saldo,o.stateLog?.[0]?.fecha||'']);
+  });
+  descargarCSV(rows,'ordenes_tallertech.csv');
+  showToast('⬇️','Exportando órdenes...');
+}
+
+function exportarClientesCSV(){
+  const rows=[['Nombre','Teléfono','Email','Órdenes','Saldo total']];
+  customersData.forEach(c=>{
+    const hist=ordersData.filter(o=>o.cliente===c.nombre);
+    const saldo=hist.reduce((s,o)=>s+Math.max(0,o.total-o.abono),0);
+    rows.push([c.nombre,c.tel,c.mail,hist.length,saldo]);
+  });
+  descargarCSV(rows,'clientes_tallertech.csv');
+  showToast('⬇️','Exportando clientes...');
+}
+
+function exportarCierreCSV(){
+  const rows=[['Orden','Cliente','Equipo','Técnico','Total','Abono','Saldo','Estado']];
+  ordersData.forEach(o=>{
+    rows.push([o.id,o.cliente,o.equipo,o.tecnico,o.total,o.abono,Math.max(0,o.total-o.abono),o.estado]);
+  });
+  descargarCSV(rows,'cierre_mes_tallertech.csv');
+  showToast('⬇️','Exportando cierre...');
+}
+
+function exportarRepuestosCSV(){
+  const rows=[['Nombre','Categoría','Precio','Stock','Usado este mes']];
+  repuestosData.forEach(r=>{
+    rows.push([r.nombre,r.tipo||'',r.precio,r.stock,r.usado||0]);
+  });
+  descargarCSV(rows,'repuestos_tallertech.csv');
+  showToast('⬇️','Exportando repuestos...');
+}
+
+// ── HOOKS: registrar auditoría en acciones críticas ──
+const _origChangeStatus = changeStatus;
+changeStatus = function(s){
+  const o = currentOrder;
+  if(o) registrarAuditoria('orden',`Estado de ${o.id} (${o.equipo}) cambiado a "${s}" por ${currentUser?.nombre||'—'}`);
+  _origChangeStatus(s);
+};
+
+// ── INIT FASE 2 ──────────────────────────────
+cargarAuditoria();
+cargarCaja();
+cargarKardex();
 
 updateCommPreview();
 checkSavedSession();
