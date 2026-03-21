@@ -1226,6 +1226,8 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
   <div class="modal">
     <div class="modal-handle"></div>
     <div class="modal-header"><div class="modal-title">Nueva orden</div><button class="modal-close" onclick="closeModal('modal-new-order')">✕</button></div>
+
+    <!-- DATOS CLIENTE -->
     <div class="form-section">Datos del cliente</div>
     <div class="form-grid">
       <div class="form-row">
@@ -1241,6 +1243,8 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
       </div>
     </div>
     <div class="form-row"><div class="form-label">✉️ Correo</div><input class="form-input" id="f-mail" placeholder="cliente@correo.com" type="email"></div>
+
+    <!-- EQUIPO -->
     <div class="form-section">Equipo</div>
     <div class="form-grid">
       <div class="form-row">
@@ -1251,10 +1255,41 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
       <div class="form-row"><div class="form-label">Tipo</div><select class="form-select" id="f-tipo"><option>Smartphone</option><option>Tablet</option><option>Laptop</option><option>Otro</option></select></div>
     </div>
     <div class="form-row">
-      <div class="form-label">IMEI / Número de serie <span style="color:var(--text2);font-weight:400;font-size:11px">— recomendado para garantías</span></div>
-      <input class="form-input" id="f-serial" placeholder="Ej: 358743091234567 ó SN: C02XY1234" autocomplete="off" style="font-family:monospace;letter-spacing:0.04em">
-      <div style="font-size:11px;color:var(--text2);margin-top:4px">📌 Se registra para verificar identidad del equipo al momento de entrega</div>
+      <div class="form-label">IMEI / Número de serie <span style="color:var(--text2);font-weight:400;font-size:11px">— recomendado</span></div>
+      <input class="form-input" id="f-serial" placeholder="Ej: 358743091234567" autocomplete="off" style="font-family:monospace;letter-spacing:0.04em">
     </div>
+
+    <!-- CHECKLIST DE INGRESO -->
+    <div class="form-section">Checklist de ingreso del equipo</div>
+    <div style="background:var(--bg3);border-radius:10px;padding:14px;margin-bottom:4px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="chk-enciende" style="width:16px;height:16px;accent-color:var(--accent)"> ¿Enciende?
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="chk-pantalla" style="width:16px;height:16px;accent-color:var(--accent)"> ¿Pantalla rota?
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="chk-camaras" style="width:16px;height:16px;accent-color:var(--accent)"> ¿Cámaras OK?
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="chk-liquidos" style="width:16px;height:16px;accent-color:var(--accent)"> ¿Daño por líquidos?
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="chk-botones" style="width:16px;height:16px;accent-color:var(--accent)"> ¿Botones funcionan?
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer">
+          <input type="checkbox" id="chk-accesorios" style="width:16px;height:16px;accent-color:var(--accent)"> ¿Incluye accesorios?
+        </label>
+      </div>
+      <div class="form-row" style="margin-top:10px">
+        <div class="form-label" style="font-size:12px">Observaciones de ingreso</div>
+        <input class="form-input" id="f-obs-ingreso" placeholder="Ej: Tiene rayón en esquina superior derecha">
+      </div>
+    </div>
+
+    <!-- REPARACIÓN -->
+    <div class="form-section">Diagnóstico y reparación</div>
     <div class="form-row">
       <div class="form-label">Falla reportada *</div>
       <input class="form-input" id="f-falla" placeholder="Describe el problema con detalle...">
@@ -1283,9 +1318,14 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
       <div class="form-row"><div class="form-label">Técnico</div><select class="form-select" id="f-tecnico"><option>Jorge M.</option><option>Daniela R.</option><option>Pedro C.</option></select></div>
       <div class="form-row"><div class="form-label">Prioridad</div><select class="form-select" id="f-prioridad"><option value="med">Normal</option><option value="alta">Alta</option><option value="low">Baja</option></select></div>
     </div>
+
+    <!-- PAGO -->
     <div class="form-section">Pago</div>
+    <div style="background:rgba(108,138,255,0.07);border:0.5px solid rgba(108,138,255,0.2);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--text2);margin-bottom:10px">
+      💡 Si aún no hay diagnóstico, deja el total en <strong style="color:var(--text)">$0</strong> — la orden quedará en estado <strong style="color:var(--accent)">Cotizando</strong>.
+    </div>
     <div class="form-grid">
-      <div class="form-row"><div class="form-label">Total ($)</div><input class="form-input" id="f-total" type="number" inputmode="numeric" placeholder="45000" oninput="calcSaldo()"></div>
+      <div class="form-row"><div class="form-label">Total ($)</div><input class="form-input" id="f-total" type="number" inputmode="numeric" placeholder="0 = Cotizando" oninput="calcSaldo()"></div>
       <div class="form-row">
         <div class="form-label">Abono ($)</div>
         <input class="form-input" id="f-abono" type="number" inputmode="numeric" placeholder="0" oninput="calcSaldo()">
@@ -1293,7 +1333,17 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
       </div>
     </div>
     <div class="saldo-row"><span style="color:var(--text2)">Saldo por cobrar:</span><span id="ps-saldo" style="font-weight:600;color:var(--red)">$0</span></div>
-    <div class="modal-actions"><button class="btn-ghost" onclick="closeModal('modal-new-order')">Cancelar</button><button class="btn" onclick="saveNewOrder()">Guardar</button></div>
+
+    <!-- FIRMA DIGITAL -->
+    <div class="form-section">Firma del cliente</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:8px">El cliente firma aceptando las condiciones del servicio. Se plasmará en el PDF.</div>
+    <div style="position:relative;background:#fff;border-radius:10px;border:1px dashed rgba(0,0,0,0.2);margin-bottom:8px">
+      <canvas id="firma-canvas" width="400" height="120" style="display:block;width:100%;height:120px;cursor:crosshair;touch-action:none;border-radius:10px"></canvas>
+      <button onclick="limpiarFirma()" style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.1);border:none;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;color:#555">Limpiar</button>
+    </div>
+    <div id="firma-status" style="font-size:11px;color:var(--text2);margin-bottom:4px">— Sin firma —</div>
+
+    <div class="modal-actions"><button class="btn-ghost" onclick="closeModal('modal-new-order')">Cancelar</button><button class="btn" onclick="saveNewOrder()">Guardar orden</button></div>
   </div>
 </div>
 
@@ -1796,8 +1846,9 @@ const badgeMap={
   done:'<span class="badge badge-done"><span class="dot"></span>Listo ✓</span>',
   waiting:'<span class="badge badge-waiting"><span class="dot"></span>Esp. repuesto</span>',
   delivered:'<span class="badge badge-delivered"><span class="dot"></span>Entregado</span>',
+  cotizando:'<span class="badge" style="background:rgba(167,139,250,0.15);color:var(--purple);border:0.5px solid rgba(167,139,250,0.3)"><span class="dot" style="background:var(--purple)"></span>Cotizando</span>',
 };
-const estadoLabels={pending:'Pendiente',progress:'En proceso',done:'Listo',waiting:'Esp. repuesto',delivered:'Entregado'};
+const estadoLabels={pending:'Pendiente',progress:'En proceso',done:'Listo',waiting:'Esp. repuesto',delivered:'Entregado',cotizando:'Cotizando'};
 function calcComm(total,tipo,val){return tipo==='porcentaje'?Math.round(total*val/100):tipo==='fijo'?val:0;}
 
 // ── CONFIGURACIÓN DEL TALLER ──
@@ -2132,12 +2183,18 @@ function calcSaldo(){
 }
 
 function openNewOrder(){
-  ['f-cliente','f-tel','f-mail','f-equipo','f-falla','f-total','f-abono','f-serial'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.classList.remove('error');}});
+  ['f-cliente','f-tel','f-mail','f-equipo','f-falla','f-total','f-abono','f-serial','f-obs-ingreso'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.classList.remove('error');}});
   const tr=document.getElementById('f-tipo-rep');if(tr){tr.value='';tr.classList.remove('error');}
   document.getElementById('err-tipo-rep')?.classList.remove('show');
   ['err-cliente','err-tel','err-equipo','err-falla'].forEach(id=>document.getElementById(id)?.classList.remove('show'));
   document.getElementById('abono-warn').classList.remove('show');
   document.getElementById('ps-saldo').textContent='$0';
+  // Reset checklist
+  ['chk-enciende','chk-pantalla','chk-camaras','chk-liquidos','chk-botones','chk-accesorios'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.checked=false;
+  });
+  // Init firma canvas
+  setTimeout(()=>initFirmaCanvas(), 200);
   if(currentUser?.rol==='tecnico'){
     const tec=tecnicos.find(t=>t.id===currentUser.tecnicoId);
     if(tec){const opt=document.getElementById('f-tecnico');for(let i=0;i<opt.options.length;i++){if(opt.options[i].text.startsWith(tec.nombre.split(' ')[0]))opt.selectedIndex=i;}}
@@ -2153,7 +2210,22 @@ function saveNewOrder(){
   const tel=document.getElementById('f-tel').value.trim();
   const mail=document.getElementById('f-mail').value.trim()||'—';
   const pagos=a>0?[{monto:a,metodo:'Efectivo',fecha:today(),hora:now()}]:[];
-  const newO={id:'ORD-0'+(ordersData.length+1),cliente:c,tel,mail,equipo:document.getElementById('f-equipo').value.trim(),serial:document.getElementById('f-serial').value.trim()||null,tipo:document.getElementById('f-tipo').value,tipoRep:document.getElementById('f-tipo-rep').value,falla:document.getElementById('f-falla').value.trim(),estado:'pending',prioridad:document.getElementById('f-prioridad').value,tecnico:document.getElementById('f-tecnico').value,total:t,abono:a,pagos,stateLog:[{estado:'Pendiente',user:currentUser.nombre.split(' ')[0],fecha:today(),hora:now()}],dias:0};
+  // Checklist de ingreso
+  const checklist={
+    enciende:document.getElementById('chk-enciende')?.checked||false,
+    pantalla:document.getElementById('chk-pantalla')?.checked||false,
+    camaras:document.getElementById('chk-camaras')?.checked||false,
+    liquidos:document.getElementById('chk-liquidos')?.checked||false,
+    botones:document.getElementById('chk-botones')?.checked||false,
+    accesorios:document.getElementById('chk-accesorios')?.checked||false,
+    obs:document.getElementById('f-obs-ingreso')?.value.trim()||''
+  };
+  // Firma digital
+  const firmaData = getFirmaData();
+  // Estado: cotizando si total=0
+  const estadoInicial = t===0 ? 'cotizando' : 'pending';
+  const estadoLabel = t===0 ? 'Cotizando' : 'Pendiente';
+  const newO={id:'ORD-0'+(ordersData.length+1),cliente:c,tel,mail,equipo:document.getElementById('f-equipo').value.trim(),serial:document.getElementById('f-serial').value.trim()||null,tipo:document.getElementById('f-tipo').value,tipoRep:document.getElementById('f-tipo-rep').value,falla:document.getElementById('f-falla').value.trim(),estado:estadoInicial,prioridad:document.getElementById('f-prioridad').value,tecnico:document.getElementById('f-tecnico').value,total:t,abono:a,pagos,checklist,firma:firmaData,stateLog:[{estado:estadoLabel,user:currentUser.nombre.split(' ')[0],fecha:today(),hora:now()}],dias:0};
   ordersData.unshift(newO);
   if(!customersData.find(x=>x.nombre===c)){const cols=['#6c8aff','#34c97b','#f5a623','#a78bfa','#f05c5c','#60a5fa'];const bgs=['rgba(108,138,255,0.15)','rgba(52,201,123,0.15)','rgba(245,166,35,0.15)','rgba(167,139,250,0.15)','rgba(240,92,92,0.15)','rgba(96,165,250,0.12)'];const idx=customersData.length%6;customersData.push({nombre:c,tel,mail,color:cols[idx],bg:bgs[idx]});}
   closeModal('modal-new-order');renderOrders(ordersData);updateDashStats();
@@ -2262,7 +2334,7 @@ function openDetail(id){
   if(o.pagos&&o.pagos.length){payLog.style.display='block';payLog.innerHTML=`<div class="pay-log-title">💳 Pagos registrados</div>`+o.pagos.map(p=>`<div class="pay-log-item"><div class="pay-log-dot"></div><div class="pay-log-amount">${fmt(p.monto)}</div><div class="pay-log-method">${p.metodo}</div><div class="pay-log-date">${p.fecha} ${p.hora}</div></div>`).join('');}
   else{payLog.style.display='none';payLog.innerHTML='';}
   document.getElementById('pay-amount').value='';
-  const estados=['pending','progress','waiting','done','delivered'];
+  const estados=['cotizando','pending','progress','waiting','done','delivered'];
   const labels={pending:'Pendiente',progress:'En proceso',waiting:'Esp. repuesto',done:'Listo',delivered:'Entregado'};
   document.getElementById('status-bar').innerHTML=estados.map(s=>`<button class="status-btn" onclick="changeStatus('${s}')" style="background:${o.estado===s?'rgba(108,138,255,0.2)':'var(--bg3)'};color:${o.estado===s?'var(--accent)':'var(--text2)'};border-color:${o.estado===s?'var(--accent)':'var(--border)'}">${labels[s]}</button>`).join('');
   document.getElementById('reasignar-section').style.display=currentUser?.rol==='admin'?'block':'none';
@@ -4004,6 +4076,143 @@ changeStatus = function(s){
 cargarAuditoria();
 cargarCaja();
 cargarKardex();
+
+// ════════════════════════════════════════════
+// FASE 3: OPERATIVA Y BLINDAJE LEGAL
+// ════════════════════════════════════════════
+
+// ── FIRMA DIGITAL (Canvas) ─────────────────
+let firmaCtx = null;
+let firmaDibujando = false;
+let firmaVacia = true;
+
+function initFirmaCanvas(){
+  const canvas = document.getElementById('firma-canvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  firmaCtx = ctx;
+  firmaDibujando = false;
+  firmaVacia = true;
+
+  // Ajustar resolución para pantallas retina
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+  ctx.strokeStyle = '#1a1a2e';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Limpiar
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  actualizarFirmaStatus();
+
+  // Eventos mouse
+  canvas.onmousedown = (e)=>{ firmaDibujando=true; firmaVacia=false; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); };
+  canvas.onmousemove = (e)=>{ if(!firmaDibujando) return; ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); };
+  canvas.onmouseup = ()=>{ firmaDibujando=false; actualizarFirmaStatus(); };
+  canvas.onmouseleave = ()=>{ firmaDibujando=false; };
+
+  // Eventos touch
+  canvas.ontouchstart = (e)=>{
+    e.preventDefault();
+    firmaDibujando=true; firmaVacia=false;
+    const t=e.touches[0], r=canvas.getBoundingClientRect();
+    ctx.beginPath(); ctx.moveTo(t.clientX-r.left, t.clientY-r.top);
+  };
+  canvas.ontouchmove = (e)=>{
+    e.preventDefault();
+    if(!firmaDibujando) return;
+    const t=e.touches[0], r=canvas.getBoundingClientRect();
+    ctx.lineTo(t.clientX-r.left, t.clientY-r.top); ctx.stroke();
+  };
+  canvas.ontouchend = ()=>{ firmaDibujando=false; actualizarFirmaStatus(); };
+}
+
+function actualizarFirmaStatus(){
+  const el = document.getElementById('firma-status');
+  if(el) el.textContent = firmaVacia ? '— Sin firma —' : '✅ Firma registrada';
+}
+
+function limpiarFirma(){
+  const canvas = document.getElementById('firma-canvas');
+  if(!canvas || !firmaCtx) return;
+  firmaCtx.clearRect(0, 0, canvas.width, canvas.height);
+  firmaVacia = true;
+  actualizarFirmaStatus();
+}
+
+function getFirmaData(){
+  const canvas = document.getElementById('firma-canvas');
+  if(!canvas || firmaVacia) return null;
+  return canvas.toDataURL('image/png');
+}
+
+// ── COTIZANDO — enviar presupuesto por WhatsApp ──
+function enviarPresupuesto(orderId){
+  const o = ordersData.find(x=>x.id===orderId)||currentOrder;
+  if(!o) return;
+  const taller = tallerConfig.nombre||'Tu taller';
+  const url = getOrderUrl(o.id);
+  const msg = `Hola ${o.cliente.split(' ')[0]} 👋, desde *${taller}* tenemos listo el presupuesto para tu *${o.equipo}*.\n\n💰 *Presupuesto:* ${fmt(o.total)}\n\nPara *APROBAR* o *RECHAZAR*, responde a este mensaje con:\n✅ *APROBAR* — para que iniciemos la reparación\n❌ *RECHAZAR* — para que devolvamos el equipo\n\n📄 Ver detalle: ${url}`;
+  abrirWsp(o.tel, msg);
+  showToast('📱','Presupuesto enviado por WhatsApp');
+}
+
+// ── CHECKLIST EN PDF ──
+function buildChecklistHTML(checklist){
+  if(!checklist) return '';
+  const items = [
+    ['¿Enciende?', checklist.enciende],
+    ['¿Pantalla rota?', checklist.pantalla],
+    ['¿Cámaras OK?', checklist.camaras],
+    ['¿Daño por líquidos?', checklist.liquidos],
+    ['¿Botones funcionan?', checklist.botones],
+    ['¿Incluye accesorios?', checklist.accesorios],
+  ];
+  return `<div style="margin:8px 0;padding:8px;background:#f9f9f9;border-radius:6px;border:0.5px solid #ddd">
+    <div style="font-size:9px;font-weight:600;text-transform:uppercase;color:#666;margin-bottom:6px">Checklist de ingreso</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">
+      ${items.map(([label,val])=>`<div style="font-size:9px;color:#333">
+        <span style="color:${val?'#16a34a':'#dc2626'}">${val?'✓':'✗'}</span> ${label}
+      </div>`).join('')}
+    </div>
+    ${checklist.obs?`<div style="font-size:9px;color:#555;margin-top:4px;padding-top:4px;border-top:0.5px solid #ddd">Obs: ${checklist.obs}</div>`:''}
+  </div>`;
+}
+
+// ── COTIZANDO en estado de orden — botón enviar presupuesto ──
+function addCotizandoButton(o){
+  if(o.estado !== 'cotizando') return '';
+  return `<button class="btn" onclick="enviarPresupuesto('${o.id}')" style="background:var(--purple);margin-top:8px;width:100%;justify-content:center;display:flex">
+    📲 Enviar presupuesto por WhatsApp
+  </button>`;
+}
+
+// ── AGREGAR COTIZANDO al status bar ──
+const _origOpenDetail = openDetail;
+openDetail = function(id){
+  _origOpenDetail(id);
+  // Agregar botón cotizando si aplica
+  setTimeout(()=>{
+    const o = ordersData.find(x=>x.id===id);
+    if(o?.estado==='cotizando'){
+      const sb = document.getElementById('status-bar');
+      if(sb){
+        const existing = sb.querySelector('.cotizando-btn');
+        if(!existing){
+          const btn = document.createElement('div');
+          btn.className='cotizando-btn';
+          btn.style.cssText='width:100%;margin-top:8px';
+          btn.innerHTML=`<button class="btn" onclick="enviarPresupuesto('${o.id}')" style="background:var(--purple);width:100%;justify-content:center;display:flex;gap:6px">📲 Enviar presupuesto al cliente</button>`;
+          sb.appendChild(btn);
+        }
+      }
+    }
+  }, 100);
+};
 
 updateCommPreview();
 checkSavedSession();
