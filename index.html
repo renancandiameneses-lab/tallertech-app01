@@ -3263,6 +3263,7 @@ async function cargarTalleres(){
 }
 
 function renderTalleres(talleres){
+  _talleresCache = talleres; // guardar para edición
   const activos=talleres.filter(t=>t.activo).length;
   document.getElementById('sa-stats').innerHTML=`
     <div class="stat-card"><div class="stat-label">Total talleres</div><div class="stat-value">${talleres.length}</div></div>
@@ -3294,7 +3295,7 @@ function renderTalleres(talleres){
             ${t.activo?'✅ Activo':'❌ Inactivo'}
           </span>
           <span style="font-size:11px;color:var(--text2)">${t.ordenes} órdenes</span>
-          <button class="btn-ghost btn-sm" onclick="abrirEditarTaller('${t.id}','${t.nombre}','${t.email||''}','${t.telefono||''}','${t.direccion||''}','${t.plan||'basico}')" style="font-size:12px">✏️ Editar</button>
+          <button class="btn-ghost btn-sm" onclick="abrirEditarTallerById('${t.id}')" style="font-size:12px">✏️ Editar</button>
           <button class="btn-ghost btn-sm" onclick="toggleTaller('${t.id}',${!t.activo})" style="font-size:12px">
             ${t.activo?'Desactivar':'Activar'}
           </button>
@@ -3341,6 +3342,21 @@ async function crearTaller(){
   } catch(e){
     showToast('❌',`Error: ${e.message}`);
   }
+}
+
+// Mapa de talleres para edición segura (evita problemas con caracteres especiales)
+let _talleresCache = [];
+
+function abrirEditarTallerById(id){
+  const t = _talleresCache.find(x => x.id === id);
+  if(!t){ showToast('⚠️','Taller no encontrado'); return; }
+  document.getElementById('et-id').value = t.id;
+  document.getElementById('et-nombre').value = t.nombre || '';
+  document.getElementById('et-email').value = t.email || '';
+  document.getElementById('et-telefono').value = t.telefono || '';
+  document.getElementById('et-direccion').value = t.direccion || '';
+  document.getElementById('et-plan').value = t.plan || 'basico';
+  openModal('modal-editar-taller');
 }
 
 function abrirEditarTaller(id, nombre, email, telefono, direccion, plan){
