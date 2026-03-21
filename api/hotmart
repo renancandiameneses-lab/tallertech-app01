@@ -1,0 +1,175 @@
+// api/hotmart.js
+// POST /api/hotmart  — recibe webhooks de Hotmart
+// Configura esta URL en Hotmart: https://tuapp.vercel.app/api/hotmart
+// Token de seguridad: agregar HOTMART_TOKEN en variables de Vercel
+
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_KEY
+);
+
+// Genera contraseña aleatoria segura
+function generarPassword(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  return Array.from({length:10}, ()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+}
+
+export default async function handler(req, res) {
+  if(req.method !== 'POST'){
+    return res.status(405).json({ ok: false, error: 'Método no permitido' });
+  }
+
+  // Verificar token de seguridad de Hotmart
+  const token = req.headers['x-hotmart-hottok'] || req.query.hottok;
+  if(process.env.HOTMART_TOKEN && token !== process.env.HOTMART_TOKEN){
+    console.error('Token Hotmart inválido');
+    return res.status(401).json({ ok: false, error: 'Token inválido' });
+  }
+
+  const body = req.body;
+  const evento = body?.event || body?.data?.event;
+  const comprador = body?.data?.buyer || body?.buyer || {};
+  const producto = body?.data?.product || body?.product || {};
+
+  console.log('Hotmart webhook:', evento, comprador.email);
+
+  // ── COMPRA APROBADA → crear/activar taller ──
+  if(evento === 'PURCHASE_APPROVED' || evento === 'PURCHASE_COMPLETE'){
+    const email = comprador.email?.toLowerCase().trim();
+    const nombre = comprador.name || comprador.first_name || 'Cliente';
+    const plan = producto.name?.toLowerCase().includes('pro') ? 'pro' :
+                 producto.name?.toLowerCase().includes('enterprise') ? 'enterprise' : 'basico';
+
+    if(!email) return res.status(400).json({ ok: false, error: 'Sin email del comprador' });
+
+    // Verificar si ya existe
+    const { data: existente } = await supabase
+      .from('usuarios')
+      .select('id, taller_id, activo')
+      .eq('email', email)
+      .single();
+
+    if(existente){
+      // Reactivar si estaba suspendido
+      await supabase.from('usuarios').update({ activo: true }).eq('id', existente.id);
+      await supabase.from('talleres').update({ activo: true, plan }).eq('id', existente.taller_id);
+      console.log(`Taller reactivado para ${email}`);
+      return res.json({ ok: true, action: 'reactivated', email });
+    }
+
+    // Crear nuevo taller
+    const { data: taller, error: errTaller } = await supabase
+      .from('talleres')
+      .insert({ nombre: `Taller ${nombre}`, email, activo: true, plan })
+      .select().single();
+
+    if(errTaller) return res.status(500).json({ ok: false, error: errTaller.message });
+
+    const password = generarPassword();
+
+    await supabase.from('usuarios').insert({
+      taller_id: taller.id,
+      nombre,
+      email,
+      password,
+      rol: 'dueno',
+      activo: true
+    });
+
+    await supabase.from('configuracion').insert({ taller_id: taller.id });
+
+    // Registrar suscripción
+    await supabase.from('suscripciones').upsert({
+      taller_id: taller.id,
+      email,
+      plan,
+      estado: 'activa',
+      fecha_pago: new Date().toISOString(),
+      proximo_cobro: new Date(Date.now() + 30*24*60*60*1000).toISOString(),
+      hotmart_id: body?.data?.purchase?.transaction || null
+    }).catch(()=>{}); // tabla opcional
+
+    // Email de bienvenida (si está configurado Resend)
+    if(process.env.RESEND_API_KEY){
+      await enviarEmailBienvenida(email, nombre, password, taller.id);
+    }
+
+    console.log(`Taller creado para ${email} con contraseña ${password}`);
+    return res.json({ ok: true, action: 'created', email, tallerId: taller.id });
+  }
+
+  // ── CANCELACIÓN / REEMBOLSO → desactivar taller ──
+  if(['PURCHASE_CANCELED','PURCHASE_REFUNDED','PURCHASE_CHARGEBACK','SUBSCRIPTION_CANCELLATION'].includes(evento)){
+    const email = comprador.email?.toLowerCase().trim();
+    if(!email) return res.status(400).json({ ok: false, error: 'Sin email' });
+
+    const { data: usuario } = await supabase
+      .from('usuarios')
+      .select('taller_id')
+      .eq('email', email)
+      .single();
+
+    if(usuario?.taller_id){
+      await supabase.from('talleres').update({ activo: false }).eq('id', usuario.taller_id);
+      await supabase.from('usuarios').update({ activo: false }).eq('taller_id', usuario.taller_id);
+      console.log(`Taller desactivado para ${email} — evento: ${evento}`);
+    }
+
+    return res.json({ ok: true, action: 'deactivated', email });
+  }
+
+  // Evento no manejado — responder OK para que Hotmart no reintente
+  return res.json({ ok: true, action: 'ignored', evento });
+}
+
+// ── Email de bienvenida con Resend ──────────
+async function enviarEmailBienvenida(email, nombre, password, tallerId){
+  try {
+    await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.RESEND_API_KEY}`
+      },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM || 'TallerTech <no-reply@tallertech.cl>',
+        to: email,
+        subject: '🔧 Bienvenido a TallerTech — Tus credenciales de acceso',
+        html: `
+          <div style="font-family:system-ui,sans-serif;max-width:500px;margin:0 auto;padding:32px">
+            <div style="background:#0f1117;border-radius:16px;padding:32px;color:#e8eaf0">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px">
+                <div style="width:36px;height:36px;background:#6c8aff;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px">⚡</div>
+                <span style="font-size:20px;font-weight:600">TallerTech</span>
+              </div>
+              <h2 style="color:#e8eaf0;margin:0 0 8px">¡Bienvenido, ${nombre}! 🎉</h2>
+              <p style="color:#9aa0b8;margin:0 0 24px">Tu cuenta ha sido activada. Aquí están tus credenciales de acceso:</p>
+              <div style="background:#181c26;border-radius:12px;padding:20px;margin-bottom:20px">
+                <div style="margin-bottom:12px">
+                  <div style="font-size:11px;color:#9aa0b8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Email</div>
+                  <div style="font-size:15px;color:#6c8aff;font-weight:500">${email}</div>
+                </div>
+                <div>
+                  <div style="font-size:11px;color:#9aa0b8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Contraseña temporal</div>
+                  <div style="font-size:18px;font-weight:700;font-family:monospace;color:#34c97b;letter-spacing:2px">${password}</div>
+                </div>
+              </div>
+              <a href="${process.env.APP_URL||'https://tallertech-app01.vercel.app'}" style="display:block;background:#6c8aff;color:#fff;text-align:center;padding:14px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15px;margin-bottom:16px">
+                Ingresar a TallerTech →
+              </a>
+              <p style="color:#9aa0b8;font-size:12px;text-align:center;margin:0">
+                Cambia tu contraseña en Configuración una vez que ingreses.<br>
+                Si tienes problemas, responde este email.
+              </p>
+            </div>
+          </div>
+        `
+      })
+    });
+    console.log(`Email de bienvenida enviado a ${email}`);
+  } catch(e){
+    console.error('Error enviando email:', e.message);
+  }
+}
