@@ -507,6 +507,7 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
         <div id="sb-role"></div>
       </div>
       <div class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard',this)"><span class="nav-icon">◻</span> Dashboard</div>
+      <div class="nav-item" id="nav-superadmin" onclick="showPage('superadmin',this)" style="display:none"><span class="nav-icon">🏢</span> Mis talleres</div>
       <div class="nav-item" id="nav-orders" onclick="showPage('orders',this)"><span class="nav-icon">📋</span> Órdenes<span class="nav-badge" id="badge-count">5</span></div>
       <div class="nav-item" id="nav-customers" onclick="showPage('customers',this)"><span class="nav-icon">👤</span> Clientes</div>
       <div class="nav-item" id="nav-tecnicos" onclick="showPage('tecnicos',this)"><span class="nav-icon">🔧</span> Técnicos</div>
@@ -521,6 +522,58 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
     <!-- Main content -->
     <div class="main" id="main-content">
       <div class="main-inner">
+
+        <!-- SUPER ADMIN -->
+        <div class="page" id="page-superadmin">
+          <div class="page-header">
+            <div class="page-title">🏢 Gestión de talleres</div>
+            <button class="btn" onclick="openModalNuevoTaller()">+ Nuevo taller</button>
+          </div>
+
+          <!-- Stats globales -->
+          <div class="stat-grid" id="sa-stats" style="margin-bottom:20px"></div>
+
+          <!-- Lista de talleres -->
+          <div id="sa-talleres-list"></div>
+        </div>
+
+        <!-- MODAL NUEVO TALLER -->
+        <div class="modal-overlay" id="modal-nuevo-taller">
+          <div class="modal">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+              <div class="modal-title">🏪 Nuevo taller</div>
+              <button class="modal-close" onclick="closeModal('modal-nuevo-taller')">✕</button>
+            </div>
+            <div style="font-size:12px;color:var(--text2);margin-bottom:14px;padding:8px 12px;background:rgba(108,138,255,0.07);border-radius:8px;border:0.5px solid rgba(108,138,255,0.2)">
+              Se creará el taller y el acceso para el dueño. Él podrá ingresar con su email y contraseña.
+            </div>
+            <div class="form-row"><div class="form-label">Nombre del taller *</div><input class="form-input" id="nt-nombre" placeholder="Ej: Celulares Pérez"></div>
+            <div class="form-grid">
+              <div class="form-row"><div class="form-label">Email del taller</div><input class="form-input" id="nt-email" placeholder="taller@correo.com" type="email"></div>
+              <div class="form-row"><div class="form-label">Teléfono</div><input class="form-input" id="nt-telefono" placeholder="+56 9 XXXX XXXX"></div>
+            </div>
+            <div style="height:1px;background:var(--border);margin:12px 0"></div>
+            <div style="font-size:12px;font-weight:500;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Acceso del dueño</div>
+            <div class="form-row"><div class="form-label">Nombre del dueño</div><input class="form-input" id="nt-dueno-nombre" placeholder="Nombre completo"></div>
+            <div class="form-grid">
+              <div class="form-row"><div class="form-label">Email *</div><input class="form-input" id="nt-dueno-email" placeholder="dueno@correo.com" type="email"></div>
+              <div class="form-row"><div class="form-label">Contraseña *</div><input class="form-input" id="nt-dueno-pass" placeholder="Mínimo 8 caracteres" type="password"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-label">Plan</div>
+              <select class="form-select" id="nt-plan">
+                <option value="basico">Básico</option>
+                <option value="pro">Pro</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+            </div>
+            <div class="modal-actions">
+              <button class="btn-ghost" onclick="closeModal('modal-nuevo-taller')">Cancelar</button>
+              <button class="btn" onclick="crearTaller()">Crear taller</button>
+            </div>
+          </div>
+        </div>
 
         <!-- DASHBOARD -->
         <div class="page active" id="page-dashboard">
@@ -1430,7 +1483,21 @@ function activarSesion(user){
   document.getElementById('app-shell').classList.add('visible');
   document.getElementById('sb-username').textContent=user.nombre;
 
-  // Roles: super_admin y dueno tienen acceso admin, tecnico tiene acceso limitado
+  // Super Admin — mostrar nav y cargar panel
+  const navSA = document.getElementById('nav-superadmin');
+  if(navSA) navSA.style.display = isSuperAdmin ? 'flex' : 'none';
+
+  // Super admin va directo a su panel
+  if(isSuperAdmin){
+    // Ocultar nav de taller individual para super admin
+    ['nav-orders','nav-customers','nav-tecnicos','nav-cierre','nav-repuestos','nav-usuarios'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el) el.style.display='none';
+    });
+    showPage('superadmin', document.getElementById('nav-superadmin'));
+    cargarTalleres();
+    return;
+  }
   const isAdmin=user.rol==='super_admin'||user.rol==='dueno';
   const isSuperAdmin=user.rol==='super_admin';
 
@@ -3132,6 +3199,120 @@ function initApp(){
   // Normal app flow — nothing to do, login screen shows by default
 }
 initApp();
+
+// ── SUPER ADMIN ──────────────────────────────────────────────
+function getAuthHeaders(){
+  const token=localStorage.getItem('tt_token')||'';
+  return {'Content-Type':'application/json','Authorization':`Bearer ${token}`};
+}
+
+async function cargarTalleres(){
+  document.getElementById('sa-talleres-list').innerHTML=`<div style="text-align:center;padding:40px;color:var(--text2)">Cargando talleres...</div>`;
+  try {
+    const res=await fetch('/api/talleres',{headers:getAuthHeaders()});
+    const data=await res.json();
+    if(!data.ok) throw new Error(data.error);
+    renderTalleres(data.talleres);
+  } catch(e){
+    document.getElementById('sa-talleres-list').innerHTML=`<div style="text-align:center;padding:40px;color:var(--red)">Error: ${e.message}</div>`;
+  }
+}
+
+function renderTalleres(talleres){
+  const activos=talleres.filter(t=>t.activo).length;
+  document.getElementById('sa-stats').innerHTML=`
+    <div class="stat-card"><div class="stat-label">Total talleres</div><div class="stat-value">${talleres.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Activos</div><div class="stat-value c-green">${activos}</div></div>
+    <div class="stat-card"><div class="stat-label">Inactivos</div><div class="stat-value c-amber">${talleres.length-activos}</div></div>
+    <div class="stat-card"><div class="stat-label">Ingresos est.</div><div class="stat-value c-accent">${fmt(activos*15000)}</div></div>
+  `;
+
+  if(!talleres.length){
+    document.getElementById('sa-talleres-list').innerHTML=`
+      <div style="text-align:center;padding:60px 20px;color:var(--text2)">
+        <div style="font-size:32px;margin-bottom:12px">🏪</div>
+        <div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:6px">Aún no hay talleres</div>
+        <div style="font-size:13px">Crea el primer taller con el botón de arriba</div>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('sa-talleres-list').innerHTML=talleres.map(t=>`
+    <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div style="width:40px;height:40px;border-radius:10px;background:${t.activo?'rgba(108,138,255,0.15)':'rgba(255,255,255,0.05)'};display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🏪</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:15px;font-weight:500;color:var(--text)">${t.nombre}</div>
+          <div style="font-size:12px;color:var(--text2)">${t.email||'Sin email'} · ${t.plan||'básico'}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+          <span style="font-size:11px;padding:3px 10px;border-radius:20px;background:${t.activo?'rgba(52,201,123,0.12)':'rgba(240,92,92,0.1)'};color:${t.activo?'var(--green)':'var(--red)'}">
+            ${t.activo?'✅ Activo':'❌ Inactivo'}
+          </span>
+          <span style="font-size:11px;color:var(--text2)">${t.ordenes} órdenes</span>
+          <button class="btn-ghost btn-sm" onclick="toggleTaller('${t.id}',${!t.activo})" style="font-size:12px">
+            ${t.activo?'Desactivar':'Activar'}
+          </button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openModalNuevoTaller(){
+  ['nt-nombre','nt-email','nt-telefono','nt-dueno-nombre','nt-dueno-email','nt-dueno-pass'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.value='';
+  });
+  openModal('modal-nuevo-taller');
+}
+
+async function crearTaller(){
+  const nombre=document.getElementById('nt-nombre').value.trim();
+  const dueno_email=document.getElementById('nt-dueno-email').value.trim();
+  const dueno_pass=document.getElementById('nt-dueno-pass').value;
+  if(!nombre||!dueno_email||!dueno_pass){showToast('⚠️','Nombre, email y contraseña son requeridos');return;}
+  if(dueno_pass.length<6){showToast('⚠️','La contraseña debe tener al menos 6 caracteres');return;}
+
+  try {
+    const res=await fetch('/api/talleres',{
+      method:'POST',
+      headers:getAuthHeaders(),
+      body:JSON.stringify({
+        nombre,
+        email:document.getElementById('nt-email').value.trim(),
+        telefono:document.getElementById('nt-telefono').value.trim(),
+        plan:document.getElementById('nt-plan').value,
+        dueno_nombre:document.getElementById('nt-dueno-nombre').value.trim(),
+        dueno_email,
+        dueno_password:dueno_pass
+      })
+    });
+    const data=await res.json();
+    if(!data.ok) throw new Error(data.error);
+    closeModal('modal-nuevo-taller');
+    showToast('✅',`Taller "${nombre}" creado correctamente`);
+    cargarTalleres();
+  } catch(e){
+    showToast('❌',`Error: ${e.message}`);
+  }
+}
+
+async function toggleTaller(tallerId, activar){
+  try {
+    const res=await fetch('/api/talleres',{
+      method:'PUT',
+      headers:getAuthHeaders(),
+      body:JSON.stringify({taller_id:tallerId, activo:activar})
+    });
+    const data=await res.json();
+    if(!data.ok) throw new Error(data.error);
+    showToast(activar?'✅':'🔴', activar?'Taller activado':'Taller desactivado');
+    cargarTalleres();
+  } catch(e){
+    showToast('❌',`Error: ${e.message}`);
+  }
+}
 
 updateCommPreview();
 checkSavedSession();
