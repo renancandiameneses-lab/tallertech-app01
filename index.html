@@ -15,6 +15,17 @@
   --wsp:#25d366;--mail:#60a5fa;
   --bottom-nav-h:64px;
 }
+/* ── MODO CLARO ── */
+body.light-mode{
+  --bg:#f4f5f9;--bg2:#ffffff;--bg3:#f0f1f6;--bg4:#e8eaf0;
+  --border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.14);
+  --text:#1a1d2e;--text2:#5c6480;--text3:#3d4166;
+  --accent:#4f6aee;--accent2:#3a55d4;
+  --green:#16a34a;--amber:#b45309;--red:#dc2626;--purple:#7c3aed;
+}
+/* Toggle tema */
+.theme-toggle{background:none;border:0.5px solid var(--border2);border-radius:20px;padding:5px 12px;cursor:pointer;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px;transition:all .2s}
+.theme-toggle:hover{background:var(--bg3);color:var(--text)}
 html,body{height:100%;overflow:hidden}
 body{background:var(--bg);font-family:system-ui,-apple-system,sans-serif;color:var(--text);font-size:14px}
 
@@ -496,7 +507,18 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
   <div class="mobile-topbar">
     <button class="hamburger" onclick="toggleSidebar()">☰</button>
     <div class="mobile-topbar-logo"><div class="mobile-topbar-logo-icon">⚡</div>TallerTech</div>
-    <button class="btn btn-sm" onclick="openNewOrder()" style="padding:8px 14px;font-size:13px">+ Orden</button>
+    <button class="btn btn-sm" onclick="toggleBuscadorGlobal()" style="padding:8px 12px;font-size:16px;background:var(--bg3);color:var(--text2);border:0.5px solid var(--border)">🔍</button>
+  </div>
+
+  <!-- Buscador global -->
+  <div id="buscador-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:500;padding:20px 16px">
+    <div style="background:var(--bg2);border-radius:16px;padding:16px;max-width:600px;margin:0 auto">
+      <div style="display:flex;gap:10px;margin-bottom:12px">
+        <input id="busqueda-global-input" class="form-input" placeholder="Buscar por IMEI, cliente, N° orden, teléfono..." style="flex:1;margin:0" oninput="ejecutarBusqueda(this.value)" autofocus>
+        <button class="btn-ghost" onclick="toggleBuscadorGlobal()">✕</button>
+      </div>
+      <div id="busqueda-resultados" style="max-height:60vh;overflow-y:auto"></div>
+    </div>
   </div>
 
   <!-- Sidebar overlay -->
@@ -505,7 +527,10 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
   <div class="layout">
     <!-- Sidebar -->
     <div class="sidebar" id="sidebar">
-      <div class="sidebar-logo"><div class="logo-icon">⚡</div>TallerTech</div>
+      <div class="sidebar-logo">
+        <div class="logo-icon">⚡</div>TallerTech
+        <button onclick="toggleBuscadorGlobal()" style="margin-left:auto;background:none;border:none;color:var(--text2);font-size:16px;cursor:pointer;padding:2px 6px;border-radius:6px" title="Búsqueda global">🔍</button>
+      </div>
       <div class="sidebar-user">
         <div class="sidebar-user-name" id="sb-username">—</div>
         <div id="sb-role"></div>
@@ -513,6 +538,7 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
       <div class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard',this)"><span class="nav-icon">◻</span> Dashboard</div>
       <div class="nav-item" id="nav-superadmin" onclick="showPage('superadmin',this)" style="display:none"><span class="nav-icon">🏢</span> Mis talleres</div>
       <div class="nav-item" id="nav-orders" onclick="showPage('orders',this)"><span class="nav-icon">📋</span> Órdenes<span class="nav-badge" id="badge-count">5</span></div>
+      <div class="nav-item" id="nav-pos" onclick="showPage('pos',this)"><span class="nav-icon">🛒</span> Venta rápida</div>
       <div class="nav-item" id="nav-customers" onclick="showPage('customers',this)"><span class="nav-icon">👤</span> Clientes</div>
       <div class="nav-item" id="nav-tecnicos" onclick="showPage('tecnicos',this)"><span class="nav-icon">🔧</span> Técnicos</div>
       <div class="nav-item" id="nav-cierre" onclick="showPage('cierre',this)"><span class="nav-icon">📊</span> Cierre mes</div>
@@ -522,6 +548,11 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
       <div class="nav-item" id="nav-usuarios" onclick="showPage('usuarios',this)"><span class="nav-icon">🛡️</span> Usuarios</div>
       <div class="nav-item" id="nav-config" onclick="showPage('config',this)"><span class="nav-icon">⚙️</span> Configuración</div>
       <div class="sidebar-spacer"></div>
+      <div style="padding:8px 14px;margin-bottom:4px">
+        <button class="theme-toggle" id="theme-btn" onclick="toggleTema()" style="width:100%;justify-content:center">
+          <span id="theme-icon">☀️</span><span id="theme-label">Modo claro</span>
+        </button>
+      </div>
       <div class="nav-item" onclick="doLogout()" style="color:var(--red)"><span class="nav-icon">↩</span> Cerrar sesión</div>
     </div>
 
@@ -625,6 +656,33 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
               <div class="form-row"><div class="form-label">Email del taller</div><input class="form-input" id="nt-email" placeholder="taller@correo.com" type="email"></div>
               <div class="form-row"><div class="form-label">Teléfono</div><input class="form-input" id="nt-telefono" placeholder="+56 9 XXXX XXXX"></div>
             </div>
+
+            <!-- ONBOARDING MÁGICO -->
+            <div style="margin:12px 0">
+              <div class="form-label" style="margin-bottom:8px">🪄 ¿Qué repara este taller? <span style="font-size:11px;color:var(--accent);font-weight:400">— precarga repuestos automáticamente</span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px" id="onboarding-tipos">
+                <label style="cursor:pointer">
+                  <input type="checkbox" id="ob-apple" style="display:none" onchange="actualizarOnboardingPreview()">
+                  <div class="ob-chip" data-target="ob-apple" onclick="toggleOBChip(this)" style="padding:10px 8px;border-radius:10px;border:1.5px solid var(--border);text-align:center;font-size:13px;transition:all .15s;cursor:pointer">
+                    🍎<div style="font-size:11px;margin-top:3px">Apple</div>
+                  </div>
+                </label>
+                <label style="cursor:pointer">
+                  <input type="checkbox" id="ob-android" style="display:none" onchange="actualizarOnboardingPreview()">
+                  <div class="ob-chip" data-target="ob-android" onclick="toggleOBChip(this)" style="padding:10px 8px;border-radius:10px;border:1.5px solid var(--border);text-align:center;font-size:13px;transition:all .15s;cursor:pointer">
+                    🤖<div style="font-size:11px;margin-top:3px">Android</div>
+                  </div>
+                </label>
+                <label style="cursor:pointer">
+                  <input type="checkbox" id="ob-pc" style="display:none" onchange="actualizarOnboardingPreview()">
+                  <div class="ob-chip" data-target="ob-pc" onclick="toggleOBChip(this)" style="padding:10px 8px;border-radius:10px;border:1.5px solid var(--border);text-align:center;font-size:13px;transition:all .15s;cursor:pointer">
+                    💻<div style="font-size:11px;margin-top:3px">Computadores</div>
+                  </div>
+                </label>
+              </div>
+              <div id="ob-preview" style="display:none;margin-top:8px;padding:8px 12px;background:rgba(52,201,123,0.08);border:0.5px solid rgba(52,201,123,0.2);border-radius:8px;font-size:12px;color:var(--green)"></div>
+            </div>
+
             <div style="height:1px;background:var(--border);margin:12px 0"></div>
             <div style="font-size:12px;font-weight:500;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Acceso del dueño</div>
             <div class="form-row"><div class="form-label">Nombre del dueño</div><input class="form-input" id="nt-dueno-nombre" placeholder="Nombre completo"></div>
@@ -1055,11 +1113,57 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
           <div class="page-header">
             <div class="page-title">Cierre de mes</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-ghost" onclick="revisarGarantiasVencer()">📲 Retención garantías</button>
               <button class="btn-ghost" onclick="exportarCierreCSV()">⬇️ Exportar CSV</button>
               <select id="cierre-mes" class="form-select" style="width:130px;font-size:13px;padding:8px 12px" onchange="renderCierre()"><option value="marzo">Marzo 2026</option><option value="febrero">Febrero 2026</option><option value="enero">Enero 2026</option></select>
             </div>
           </div>
           <div id="cierre-content"></div>
+        </div>
+
+        <!-- POS VENTA RÁPIDA -->
+        <div class="page" id="page-pos">
+          <div class="page-header">
+            <div class="page-title">🛒 Venta rápida</div>
+            <button class="btn-ghost" onclick="exportarVentasCSV()">⬇️ CSV</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" id="pos-grid">
+            <!-- Catálogo -->
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:10px">Catálogo de productos</div>
+              <input class="form-input" id="pos-search" placeholder="Buscar accesorio..." oninput="renderPOSCatalogo()" style="margin-bottom:10px">
+              <div id="pos-catalogo" style="max-height:50vh;overflow-y:auto"></div>
+            </div>
+            <!-- Carrito -->
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:10px">Carrito</div>
+              <div id="pos-carrito" style="min-height:200px;background:var(--bg2);border:0.5px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px"></div>
+              <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:12px;padding:14px">
+                <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:500;color:var(--text);margin-bottom:12px">
+                  <span>Total</span><span id="pos-total">$0</span>
+                </div>
+                <div class="form-row" style="margin-bottom:10px">
+                  <div class="form-label">Cliente (opcional)</div>
+                  <input class="form-input" id="pos-cliente" placeholder="Nombre del cliente">
+                </div>
+                <div class="form-row" style="margin-bottom:12px">
+                  <div class="form-label">Método de pago</div>
+                  <select class="form-select" id="pos-metodo">
+                    <option value="Efectivo">💵 Efectivo</option>
+                    <option value="Tarjeta">💳 Tarjeta</option>
+                    <option value="Transferencia">🏦 Transferencia</option>
+                  </select>
+                </div>
+                <button class="btn" onclick="procesarVentaPOS()" style="width:100%;justify-content:center;display:flex">✅ Cobrar</button>
+                <button class="btn-ghost" onclick="limpiarCarritoPOS()" style="width:100%;justify-content:center;display:flex;margin-top:8px">🗑️ Limpiar carrito</button>
+              </div>
+            </div>
+          </div>
+          <!-- Historial de ventas POS -->
+          <div style="margin-top:20px">
+            <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:10px">Ventas del día</div>
+            <div id="pos-historial"></div>
+          </div>
         </div>
 
         <!-- CAJA DIARIA -->
@@ -1227,11 +1331,15 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
 
   <div style="max-width:480px;margin:0 auto;padding:20px 16px">
 
-    <!-- Estado badge grande -->
-    <div id="pub-estado-wrap" style="text-align:center;margin-bottom:24px;padding:24px 20px;background:#181c26;border-radius:16px;border:0.5px solid rgba(255,255,255,0.09)">
-      <div id="pub-estado-icon" style="font-size:48px;margin-bottom:10px"></div>
-      <div id="pub-estado-label" style="font-size:20px;font-weight:600;margin-bottom:4px"></div>
-      <div id="pub-estado-sub" style="font-size:13px;color:#9aa0b8"></div>
+    <!-- Pizza Tracker -->
+    <div id="pub-estado-wrap" style="background:#181c26;border-radius:16px;border:0.5px solid rgba(255,255,255,0.09);padding:20px;margin-bottom:24px">
+      <div style="text-align:center;margin-bottom:20px">
+        <div id="pub-estado-icon" style="font-size:44px;margin-bottom:8px"></div>
+        <div id="pub-estado-label" style="font-size:19px;font-weight:600;margin-bottom:4px"></div>
+        <div id="pub-estado-sub" style="font-size:13px;color:#9aa0b8"></div>
+      </div>
+      <!-- Tracker steps -->
+      <div id="pub-tracker" style="display:flex;align-items:center;gap:0;margin-top:8px"></div>
     </div>
 
     <!-- Info equipo -->
@@ -1257,6 +1365,18 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
         <div><div style="font-size:10px;color:#9aa0b8;margin-bottom:4px">Total</div><div id="pub-total" style="font-size:15px;font-weight:600;color:#e8eaf0"></div></div>
         <div><div style="font-size:10px;color:#9aa0b8;margin-bottom:4px">Abonado</div><div id="pub-abono" style="font-size:15px;font-weight:600;color:#34c97b"></div></div>
         <div><div style="font-size:10px;color:#9aa0b8;margin-bottom:4px">Saldo</div><div id="pub-saldo" style="font-size:15px;font-weight:600"></div></div>
+      </div>
+      <!-- Botón pagar online (mock) -->
+      <div id="pub-pagar-wrap" style="display:none;padding:0 16px 16px">
+        <div style="height:0.5px;background:rgba(255,255,255,0.09);margin-bottom:14px"></div>
+        <div style="font-size:12px;color:#9aa0b8;margin-bottom:10px;text-align:center">Paga tu saldo en línea de forma segura</div>
+        <button onclick="mockPagarOnline()" style="width:100%;padding:14px;border-radius:12px;border:none;cursor:pointer;font-size:15px;font-weight:600;background:linear-gradient(135deg,#e8192c,#c41230);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px">
+          💳 Pagar con Webpay
+        </button>
+        <button onclick="mockPagarOnline()" style="width:100%;padding:14px;border-radius:12px;border:none;cursor:pointer;font-size:14px;font-weight:500;background:#009ee3;color:#fff;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px">
+          🔵 Pagar con MercadoPago
+        </button>
+        <div style="font-size:10px;color:#9aa0b8;text-align:center;margin-top:8px">🔒 Pago seguro con cifrado SSL</div>
       </div>
     </div>
 
@@ -3544,8 +3664,9 @@ function showPublicOrderPage(orderId){
   // Populate page
   const saldo=Math.max(0,o.total-o.abono);
   const estadoInfo={
-    pending:{icon:'⏳',label:'Pendiente de revisión',sub:'El equipo ingresó al taller y está en espera.',color:'#f5a623'},
-    progress:{icon:'🔧',label:'En proceso',sub:'Tu equipo está siendo reparado ahora.',color:'#6c8aff'},
+    cotizando:{icon:'💬',label:'Cotizando',sub:'Estamos evaluando el equipo y preparando el presupuesto.',color:'#a78bfa'},
+    pending:{icon:'⏳',label:'Recibido — en espera',sub:'El equipo ingresó al taller y está en espera.',color:'#f5a623'},
+    progress:{icon:'🔧',label:'En reparación',sub:'Tu equipo está siendo reparado en este momento.',color:'#6c8aff'},
     waiting:{icon:'📦',label:'Esperando repuesto',sub:'Estamos esperando que llegue una pieza. Te avisamos.',color:'#a78bfa'},
     done:{icon:'✅',label:'¡Listo para retirar!',sub:'Tu equipo está reparado. Puedes venir a buscarlo.',color:'#34c97b'},
     delivered:{icon:'🏠',label:'Entregado',sub:'Este equipo fue retirado del taller.',color:'#34c97b'},
@@ -3560,6 +3681,14 @@ function showPublicOrderPage(orderId){
   document.getElementById('pub-estado-label').style.color=ei.color;
   document.getElementById('pub-estado-label').textContent=ei.label;
   document.getElementById('pub-estado-sub').textContent=ei.sub;
+
+  // Pizza Tracker
+  const tracker = document.getElementById('pub-tracker');
+  if(tracker) tracker.innerHTML = buildPizzaTracker(o.estado);
+
+  // Botón pagar si hay saldo
+  const pagarWrap = document.getElementById('pub-pagar-wrap');
+  if(pagarWrap) pagarWrap.style.display = saldo > 0 ? 'block' : 'none';
 
   document.getElementById('pub-equipo').textContent=`${o.equipo} (${o.tipo})`;
   document.getElementById('pub-falla').textContent=`Falla: ${o.falla}`;
@@ -3739,7 +3868,25 @@ async function crearTaller(){
     const data=await res.json();
     if(!data.ok) throw new Error(data.error);
     closeModal('modal-nuevo-taller');
-    showToast('✅',`Taller "${nombre}" creado correctamente`);
+
+    // Onboarding mágico — precargar repuestos si se seleccionaron categorías
+    const repuestosOB = window._repuestosOnboarding || [];
+    if(repuestosOB.length > 0 && data.taller?.id){
+      // Agregar repuestos al catálogo del nuevo taller via API
+      try {
+        await fetch('/api/repuestos', {
+          method:'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({taller_id: data.taller.id, repuestos: repuestosOB})
+        });
+        showToast('✅',`Taller creado con ${repuestosOB.length} repuestos precargados 🪄`);
+      } catch(e){
+        showToast('✅',`Taller "${nombre}" creado correctamente`);
+      }
+    } else {
+      showToast('✅',`Taller "${nombre}" creado correctamente`);
+    }
+    window._repuestosOnboarding = [];
     cargarTalleres();
   } catch(e){
     showToast('❌',`Error: ${e.message}`);
@@ -4419,6 +4566,405 @@ async function guardarNuevaPassword(){
   registrarAuditoria('usuario', `Contraseña restablecida para ${u.nombre} por ${currentUser?.nombre||'Admin'}`);
   showToast('✅', `Contraseña de ${u.nombre} actualizada`);
 }
+
+// ════════════════════════════════════════════
+// FASE 4: VENTAS, MARKETING Y EXPERIENCIA
+// ════════════════════════════════════════════
+
+// ── BÚSQUEDA GLOBAL ────────────────────────
+function toggleBuscadorGlobal(){
+  const el = document.getElementById('buscador-overlay');
+  if(!el) return;
+  const visible = el.style.display !== 'none';
+  el.style.display = visible ? 'none' : 'flex';
+  el.style.alignItems = 'flex-start';
+  el.style.paddingTop = '60px';
+  if(!visible){
+    setTimeout(()=>document.getElementById('busqueda-global-input')?.focus(), 100);
+    document.getElementById('busqueda-resultados').innerHTML = '';
+  }
+}
+
+// Cerrar con ESC
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape') document.getElementById('buscador-overlay').style.display='none';
+});
+
+function ejecutarBusqueda(q){
+  const el = document.getElementById('busqueda-resultados');
+  if(!el) return;
+  const query = q.trim().toLowerCase();
+  if(query.length < 2){ el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text2);font-size:13px">Escribe al menos 2 caracteres</div>'; return; }
+
+  const resultados = ordersData.filter(o=>
+    o.id?.toLowerCase().includes(query) ||
+    o.cliente?.toLowerCase().includes(query) ||
+    o.tel?.replace(/\s/g,'').includes(query.replace(/\s/g,'')) ||
+    (o.serial||'').toLowerCase().includes(query) ||
+    o.equipo?.toLowerCase().includes(query)
+  ).slice(0,10);
+
+  if(!resultados.length){
+    el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text2);font-size:13px">Sin resultados para "'+q+'"</div>';
+    return;
+  }
+
+  el.innerHTML = resultados.map(o=>`
+    <div onclick="abrirDesdeSearch('${o.id}')" style="display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px;cursor:pointer;margin-bottom:6px;background:var(--bg3);border:0.5px solid var(--border)">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500;color:var(--text)">${o.cliente} — ${o.equipo}</div>
+        <div style="font-size:12px;color:var(--text2)">${o.id} · ${o.tel} ${o.serial?'· '+o.serial:''}</div>
+      </div>
+      ${badgeMap[o.estado]||''}
+    </div>
+  `).join('');
+}
+
+function abrirDesdeSearch(orderId){
+  document.getElementById('buscador-overlay').style.display='none';
+  showPage('orders', document.getElementById('nav-orders'));
+  setTimeout(()=>openDetail(orderId), 200);
+}
+
+// ── POS VENTA RÁPIDA ───────────────────────
+let carritoPos = [];
+let ventasPOS = [];
+
+function renderPOSCatalogo(){
+  const q = (document.getElementById('pos-search')?.value||'').toLowerCase();
+  const el = document.getElementById('pos-catalogo');
+  if(!el) return;
+  const items = repuestosData.filter(r=>
+    r.stock > 0 && (!q || r.nombre.toLowerCase().includes(q))
+  );
+  if(!items.length){
+    el.innerHTML='<div style="padding:20px;text-align:center;color:var(--text2);font-size:13px">Sin productos con stock</div>';
+    return;
+  }
+  el.innerHTML = items.map((r,i)=>`
+    <div onclick="agregarAlCarrito(${repuestosData.indexOf(r)})" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg2);border:0.5px solid var(--border);border-radius:10px;margin-bottom:6px;cursor:pointer;transition:background .15s" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='var(--bg2)'">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500;color:var(--text)">${r.nombre}</div>
+        <div style="font-size:12px;color:var(--text2)">Stock: ${r.stock} · ${fmt(r.precio)}</div>
+      </div>
+      <button class="btn btn-sm" style="flex-shrink:0">+ Agregar</button>
+    </div>
+  `).join('');
+}
+
+function agregarAlCarrito(repIdx){
+  const r = repuestosData[repIdx];
+  if(!r || r.stock <= 0){ showToast('⚠️','Sin stock'); return; }
+  const existing = carritoPos.find(x=>x.idx===repIdx);
+  if(existing){
+    if(existing.qty >= r.stock){ showToast('⚠️','Stock insuficiente'); return; }
+    existing.qty++;
+  } else {
+    carritoPos.push({idx:repIdx, nombre:r.nombre, precio:r.precio, qty:1});
+  }
+  renderCarritoPOS();
+}
+
+function renderCarritoPOS(){
+  const el = document.getElementById('pos-carrito');
+  if(!el) return;
+  if(!carritoPos.length){
+    el.innerHTML='<div style="text-align:center;padding:30px;color:var(--text2);font-size:13px">Agrega productos del catálogo</div>';
+    document.getElementById('pos-total').textContent='$0';
+    return;
+  }
+  const total = carritoPos.reduce((s,i)=>s+i.precio*i.qty,0);
+  document.getElementById('pos-total').textContent = fmt(total);
+  el.innerHTML = carritoPos.map((item,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:0.5px solid var(--border)">
+      <div style="flex:1;font-size:13px;color:var(--text)">${item.nombre}</div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button onclick="cambiarQtyPOS(${i},-1)" style="width:24px;height:24px;border-radius:6px;border:0.5px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer;font-size:14px">−</button>
+        <span style="font-size:13px;font-weight:500;color:var(--text);min-width:20px;text-align:center">${item.qty}</span>
+        <button onclick="cambiarQtyPOS(${i},1)" style="width:24px;height:24px;border-radius:6px;border:0.5px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer;font-size:14px">+</button>
+      </div>
+      <div style="font-size:13px;font-weight:500;color:var(--text);min-width:70px;text-align:right">${fmt(item.precio*item.qty)}</div>
+      <button onclick="quitarDelCarrito(${i})" style="color:var(--red);background:none;border:none;cursor:pointer;font-size:16px;padding:0 2px">✕</button>
+    </div>
+  `).join('');
+}
+
+function cambiarQtyPOS(i, delta){
+  const item = carritoPos[i];
+  const r = repuestosData[item.idx];
+  item.qty = Math.max(1, Math.min(r.stock, item.qty + delta));
+  renderCarritoPOS();
+}
+
+function quitarDelCarrito(i){
+  carritoPos.splice(i,1);
+  renderCarritoPOS();
+}
+
+function limpiarCarritoPOS(){
+  carritoPos=[];
+  renderCarritoPOS();
+}
+
+function procesarVentaPOS(){
+  if(!carritoPos.length){ showToast('⚠️','El carrito está vacío'); return; }
+  const total = carritoPos.reduce((s,i)=>s+i.precio*i.qty,0);
+  const cliente = document.getElementById('pos-cliente')?.value.trim()||'Cliente mostrador';
+  const metodo = document.getElementById('pos-metodo')?.value||'Efectivo';
+
+  // Descontar stock
+  carritoPos.forEach(item=>{
+    const r = repuestosData[item.idx];
+    r.stock -= item.qty;
+    registrarMovimientoKardex(r.nombre,'salida',item.qty,`Venta POS a ${cliente}`);
+  });
+
+  // Registrar venta
+  const venta = {
+    id:'VTA-'+Date.now(), cliente, metodo, total,
+    items:[...carritoPos], fecha:today(), hora:now()
+  };
+  ventasPOS.unshift(venta);
+  registrarAuditoria('pago',`Venta POS ${fmt(total)} a ${cliente} por ${currentUser?.nombre||'—'}`);
+
+  carritoPos=[];
+  renderCarritoPOS();
+  renderPOSCatalogo();
+  renderPOSHistorial();
+  renderRepuestos();
+  showToast('✅',`Venta de ${fmt(total)} registrada`);
+}
+
+function renderPOSHistorial(){
+  const el = document.getElementById('pos-historial');
+  if(!el) return;
+  if(!ventasPOS.length){
+    el.innerHTML='<div style="text-align:center;padding:20px;color:var(--text2);font-size:13px">Sin ventas registradas hoy</div>';
+    return;
+  }
+  el.innerHTML = ventasPOS.slice(0,20).map(v=>`
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:0.5px solid var(--border)">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:500;color:var(--text)">${v.cliente}</div>
+        <div style="font-size:11px;color:var(--text2)">${v.items.map(i=>i.nombre+'×'+i.qty).join(', ')} · ${v.fecha} ${v.hora}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:14px;font-weight:500;color:var(--text)">${fmt(v.total)}</div>
+        <div style="font-size:11px;color:var(--text2)">${v.metodo}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function exportarVentasCSV(){
+  const rows=[['ID','Fecha','Hora','Cliente','Método','Total','Productos']];
+  ventasPOS.forEach(v=>rows.push([v.id,v.fecha,v.hora,v.cliente,v.metodo,v.total,v.items.map(i=>i.nombre+'×'+i.qty).join(' | ')]));
+  descargarCSV(rows,'ventas_pos_tallertech.csv');
+  showToast('⬇️','Exportando ventas POS...');
+}
+
+// ── PIZZA TRACKER (página pública) ─────────
+function buildPizzaTracker(estado){
+  const steps = [
+    {key:'cotizando', icon:'💬', label:'Cotizando'},
+    {key:'pending',   icon:'📥', label:'Recibido'},
+    {key:'progress',  icon:'🔧', label:'En proceso'},
+    {key:'waiting',   icon:'📦', label:'Esperando pieza'},
+    {key:'done',      icon:'✅', label:'Listo'},
+    {key:'delivered', icon:'🏠', label:'Entregado'},
+  ];
+
+  const order = ['cotizando','pending','progress','waiting','done','delivered'];
+  const currentIdx = order.indexOf(estado);
+
+  return steps.map((s,i)=>{
+    const stepIdx = order.indexOf(s.key);
+    const done = stepIdx < currentIdx;
+    const active = s.key === estado;
+    const color = active ? '#6c8aff' : done ? '#34c97b' : '#3a3f54';
+    const textColor = active ? '#6c8aff' : done ? '#34c97b' : '#9aa0b8';
+    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative">
+      ${i > 0 ? `<div style="position:absolute;top:14px;left:-50%;right:50%;height:2px;background:${done||active?'#34c97b':'#2a2f3f'};z-index:0"></div>` : ''}
+      <div style="width:28px;height:28px;border-radius:50%;background:${color};display:flex;align-items:center;justify-content:center;font-size:14px;z-index:1;border:2px solid ${active?'#6c8aff':done?'#34c97b':'#2a2f3f'}">${s.icon}</div>
+      <div style="font-size:9px;color:${textColor};text-align:center;line-height:1.2;font-weight:${active?'600':'400'}">${s.label}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── MOCK PAGO ONLINE ───────────────────────
+function mockPagarOnline(){
+  showToast('💳','Redirigiendo al portal de pago... (demo)');
+  setTimeout(()=>alert('🔒 Integración con Webpay/MercadoPago\n\nEsta función estará disponible en la versión de producción.\n\nContacta al taller para coordinar el pago.'),500);
+}
+
+// ── RETENCIÓN — WhatsApp garantía próxima a vencer ──
+function revisarGarantiasVencer(){
+  const hoy = new Date();
+  const diasAviso = 30; // avisar 30 días antes del año
+  const garantiaDias = 365;
+
+  const pendientes = ordersData.filter(o=>{
+    if(o.estado !== 'delivered') return false;
+    const fechaEntrega = o.stateLog?.find(l=>l.estado==='Entregado')?.fecha;
+    if(!fechaEntrega) return false;
+    const [d,m,y] = fechaEntrega.split('/').map(Number);
+    const entrega = new Date(y+2000,m-1,d);
+    const vence = new Date(entrega.getTime() + garantiaDias*24*60*60*1000);
+    const diasParaVencer = Math.floor((vence-hoy)/(24*60*60*1000));
+    return diasParaVencer > 0 && diasParaVencer <= diasAviso;
+  });
+
+  if(!pendientes.length){
+    showToast('✅','Sin garantías próximas a vencer este mes');
+    return;
+  }
+
+  pendientes.forEach(o=>{
+    const taller = tallerConfig.nombre||'Tu taller';
+    const msg = `Hola ${o.cliente.split(' ')[0]} 👋, desde *${taller}*.\n\nTu reparación de *${o.equipo}* está próxima a cumplir su garantía.\n\n🛡️ ¿Quieres hacer una revisión preventiva?\nTe ofrecemos un *20% de descuento* en mantenimiento antes de que venza.\n\n📅 Agenda ahora — cupos limitados.\n\n${tallerConfig.wspFirma||'⚡ Gracias por preferirnos'}`;
+    abrirWsp(o.tel, msg);
+  });
+
+  showToast('📱',`${pendientes.length} mensaje${pendientes.length>1?'s':''} de retención enviado${pendientes.length>1?'s':''}`);
+}
+
+// ── INIT FASE 4 ──────────────────────────
+// Agregar retención al cierre de mes
+const _origShowCierre = renderCierre;
+
+// Hook showPage para POS
+const _origShowPage2 = showPage;
+showPage = function(name, el){
+  _origShowPage2(name, el);
+  if(name==='pos'){ renderPOSCatalogo(); renderCarritoPOS(); renderPOSHistorial(); }
+};
+
+// Actualizar activarSesion para ocultar POS a técnicos
+const _origActivarSesion = activarSesion;
+activarSesion = function(user){
+  _origActivarSesion(user);
+  // POS visible para todos menos técnicos
+  const navPos = document.getElementById('nav-pos');
+  if(navPos) navPos.style.display = user.rol==='tecnico' ? 'none' : 'flex';
+};
+
+// ════════════════════════════════════════════
+// FASE 5: USABILIDAD, ONBOARDING Y PAGOS
+// ════════════════════════════════════════════
+
+// ── MODO CLARO / OSCURO ────────────────────
+function toggleTema(){
+  const body = document.body;
+  const isLight = body.classList.toggle('light-mode');
+  localStorage.setItem('tt_tema', isLight ? 'light' : 'dark');
+  const icon = document.getElementById('theme-icon');
+  const label = document.getElementById('theme-label');
+  if(icon) icon.textContent = isLight ? '🌙' : '☀️';
+  if(label) label.textContent = isLight ? 'Modo oscuro' : 'Modo claro';
+}
+
+function cargarTema(){
+  const tema = localStorage.getItem('tt_tema');
+  if(tema === 'light'){
+    document.body.classList.add('light-mode');
+    const icon = document.getElementById('theme-icon');
+    const label = document.getElementById('theme-label');
+    if(icon) icon.textContent = '🌙';
+    if(label) label.textContent = 'Modo oscuro';
+  }
+}
+cargarTema();
+
+// ── ONBOARDING MÁGICO ─────────────────────
+const REPUESTOS_APPLE = [
+  {nombre:'Pantalla iPhone 15 Pro',tipo:'Pantalla',precio:85000,stock:5},
+  {nombre:'Pantalla iPhone 14',tipo:'Pantalla',precio:65000,stock:5},
+  {nombre:'Pantalla iPhone 13',tipo:'Pantalla',precio:55000,stock:5},
+  {nombre:'Batería iPhone 15 Pro',tipo:'Batería',precio:22000,stock:10},
+  {nombre:'Batería iPhone 14',tipo:'Batería',precio:18000,stock:10},
+  {nombre:'Batería iPhone 13',tipo:'Batería',precio:16000,stock:10},
+  {nombre:'Conector carga iPhone (Lightning)',tipo:'Carga',precio:8000,stock:8},
+  {nombre:'Conector carga iPhone (USB-C)',tipo:'Carga',precio:9000,stock:8},
+  {nombre:'Cámara trasera iPhone 14',tipo:'Cámara',precio:45000,stock:3},
+  {nombre:'Bocina altavoz iPhone',tipo:'Audio',precio:7500,stock:6},
+  {nombre:'Micrófono iPhone',tipo:'Audio',precio:6000,stock:6},
+  {nombre:'Tactil/digitalizador iPhone',tipo:'Táctil',precio:12000,stock:4},
+  {nombre:'Carcasa trasera iPhone 13',tipo:'Chasis',precio:15000,stock:4},
+  {nombre:'Botones volumen iPhone',tipo:'Chasis',precio:4500,stock:6},
+];
+const REPUESTOS_ANDROID = [
+  {nombre:'Pantalla Samsung S23',tipo:'Pantalla',precio:75000,stock:4},
+  {nombre:'Pantalla Samsung A54',tipo:'Pantalla',precio:45000,stock:5},
+  {nombre:'Pantalla Xiaomi Redmi Note 12',tipo:'Pantalla',precio:35000,stock:5},
+  {nombre:'Batería Samsung S23',tipo:'Batería',precio:18000,stock:8},
+  {nombre:'Batería Samsung A54',tipo:'Batería',precio:14000,stock:8},
+  {nombre:'Batería Xiaomi Redmi Note 12',tipo:'Batería',precio:12000,stock:8},
+  {nombre:'Conector carga USB-C Samsung',tipo:'Carga',precio:7500,stock:10},
+  {nombre:'Cámara trasera Samsung S23',tipo:'Cámara',precio:40000,stock:3},
+  {nombre:'Tactil Samsung A54',tipo:'Táctil',precio:10000,stock:5},
+  {nombre:'Bocina Samsung',tipo:'Audio',precio:6500,stock:6},
+  {nombre:'Carcasa Samsung A54',tipo:'Chasis',precio:12000,stock:5},
+];
+const REPUESTOS_PC = [
+  {nombre:'Teclado laptop universal',tipo:'Chasis',precio:25000,stock:4},
+  {nombre:'Batería laptop 4500mAh',tipo:'Batería',precio:35000,stock:5},
+  {nombre:'Batería laptop 6000mAh',tipo:'Batería',precio:45000,stock:4},
+  {nombre:'Pantalla laptop 15.6" FHD',tipo:'Pantalla',precio:65000,stock:3},
+  {nombre:'Pantalla laptop 14" FHD',tipo:'Pantalla',precio:55000,stock:3},
+  {nombre:'SSD 256GB M.2',tipo:'Datos',precio:32000,stock:5},
+  {nombre:'SSD 512GB M.2',tipo:'Datos',precio:55000,stock:4},
+  {nombre:'RAM DDR4 8GB',tipo:'Placa',precio:28000,stock:6},
+  {nombre:'Cargador laptop 65W USB-C',tipo:'Carga',precio:18000,stock:5},
+  {nombre:'Pasta térmica',tipo:'Otro',precio:3500,stock:10},
+  {nombre:'Ventilador laptop universal',tipo:'Placa',precio:15000,stock:4},
+  {nombre:'Bisagra laptop (par)',tipo:'Chasis',precio:8000,stock:5},
+];
+
+function toggleOBChip(div){
+  const targetId = div.getAttribute('data-target');
+  const input = document.getElementById(targetId);
+  if(!input) return;
+  input.checked = !input.checked;
+  div.style.borderColor = input.checked ? 'var(--accent)' : 'var(--border)';
+  div.style.background = input.checked ? 'rgba(108,138,255,0.1)' : '';
+  div.style.color = input.checked ? 'var(--accent)' : 'var(--text)';
+  actualizarOnboardingPreview();
+}
+
+function getRepuestosOnboarding(){
+  const apple = document.getElementById('ob-apple')?.checked;
+  const android = document.getElementById('ob-android')?.checked;
+  const pc = document.getElementById('ob-pc')?.checked;
+  let lista = [];
+  if(apple) lista = lista.concat(REPUESTOS_APPLE);
+  if(android) lista = lista.concat(REPUESTOS_ANDROID);
+  if(pc) lista = lista.concat(REPUESTOS_PC);
+  // Deduplicar por nombre
+  const seen = new Set();
+  return lista.filter(r=>{ if(seen.has(r.nombre)) return false; seen.add(r.nombre); return true; });
+}
+
+function actualizarOnboardingPreview(){
+  const lista = getRepuestosOnboarding();
+  const el = document.getElementById('ob-preview');
+  if(!el) return;
+  if(!lista.length){ el.style.display='none'; return; }
+  el.style.display='block';
+  el.innerHTML = `✅ Se precargarán <strong>${lista.length} repuestos</strong> automáticamente en el catálogo del taller`;
+}
+
+// ── HOTMART WEBHOOK ─────────────────────────
+// El endpoint /api/hotmart se crea como archivo separado
+
+// ── INIT FASE 5 ────────────────────────────
+// Hook crearTaller para precargar repuestos onboarding
+const _origCrearTaller = crearTaller;
+crearTaller = async function(){
+  const repuestosOnboarding = getRepuestosOnboarding();
+  // Guardar temporalmente para usarlo después de crear el taller
+  window._repuestosOnboarding = repuestosOnboarding;
+  await _origCrearTaller();
+};
 
 updateCommPreview();
 checkSavedSession();
