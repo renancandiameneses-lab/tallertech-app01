@@ -1,0 +1,91 @@
+// api/usuarios.js
+// GET   /api/usuarios          — lista usuarios (super_admin ve todos, dueno ve los suyos)
+// PATCH /api/usuarios          — cambia contraseña de un usuario
+
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_KEY
+);
+
+function getUser(req) {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith('Bearer ')) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(auth.replace('Bearer ', ''), 'base64').toString());
+    if (payload.exp < Date.now()) return null;
+    return payload;
+  } catch { return null; }
+}
+
+export default async function handler(req, res) {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'No autorizado' });
+
+  // ── GET: listar usuarios ──────────────────────────────────
+  if (req.method === 'GET') {
+    let query = supabase
+      .from('usuarios')
+      .select('id, nombre, email, rol, activo, taller_id, created_at')
+      .order('created_at', { ascending: false });
+
+    // Super admin ve todos, dueno solo los suyos
+    if (user.rol !== 'super_admin') {
+      if (!user.taller_id) return res.status(403).json({ ok: false, error: 'Sin taller asignado' });
+      query = query.eq('taller_id', user.taller_id);
+    }
+
+    const { data: usuarios, error } = await query;
+    if (error) return res.status(500).json({ ok: false, error: error.message });
+
+    // Mapear activo a estado para compatibilidad con el frontend
+    const mapped = usuarios.map(u => ({
+      ...u,
+      estado: u.activo ? 'active' : 'suspended',
+      user: u.email
+    }));
+
+    return res.status(200).json({ ok: true, usuarios: mapped });
+  }
+
+  // ── PATCH: cambiar contraseña ─────────────────────────────
+  if (req.method === 'PATCH') {
+    // Solo admin y dueno pueden cambiar contraseñas
+    if (user.rol !== 'super_admin' && user.rol !== 'dueno') {
+      return res.status(403).json({ ok: false, error: 'Sin permisos' });
+    }
+
+    const { usuario_id, password } = req.body;
+    if (!usuario_id || !password) {
+      return res.status(400).json({ ok: false, error: 'usuario_id y password requeridos' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ ok: false, error: 'Mínimo 6 caracteres' });
+    }
+
+    // Verificar que el usuario pertenece al taller del admin (excepto super_admin)
+    if (user.rol !== 'super_admin') {
+      const { data: target } = await supabase
+        .from('usuarios')
+        .select('taller_id')
+        .eq('id', usuario_id)
+        .single();
+
+      if (!target || target.taller_id !== user.taller_id) {
+        return res.status(403).json({ ok: false, error: 'No puedes modificar este usuario' });
+      }
+    }
+
+    const { error } = await supabase
+      .from('usuarios')
+      .update({ password })
+      .eq('id', usuario_id);
+
+    if (error) return res.status(500).json({ ok: false, error: error.message });
+
+    return res.status(200).json({ ok: true });
+  }
+
+  return res.status(405).json({ ok: false, error: 'Método no permitido' });
+}
