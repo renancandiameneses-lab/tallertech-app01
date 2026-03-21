@@ -575,6 +575,36 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
           </div>
         </div>
 
+        <!-- MODAL EDITAR TALLER -->
+        <div class="modal-overlay" id="modal-editar-taller">
+          <div class="modal">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+              <div class="modal-title">✏️ Editar taller</div>
+              <button class="modal-close" onclick="closeModal('modal-editar-taller')">✕</button>
+            </div>
+            <input type="hidden" id="et-id">
+            <div class="form-row"><div class="form-label">Nombre del taller *</div><input class="form-input" id="et-nombre" placeholder="Ej: Celulares Pérez"></div>
+            <div class="form-grid">
+              <div class="form-row"><div class="form-label">Email del taller</div><input class="form-input" id="et-email" placeholder="taller@correo.com" type="email"></div>
+              <div class="form-row"><div class="form-label">Teléfono</div><input class="form-input" id="et-telefono" placeholder="+56 9 XXXX XXXX"></div>
+            </div>
+            <div class="form-row"><div class="form-label">Dirección</div><input class="form-input" id="et-direccion" placeholder="Av. Principal 1234"></div>
+            <div class="form-row">
+              <div class="form-label">Plan</div>
+              <select class="form-select" id="et-plan">
+                <option value="basico">Básico</option>
+                <option value="pro">Pro</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+            </div>
+            <div class="modal-actions">
+              <button class="btn-ghost" onclick="closeModal('modal-editar-taller')">Cancelar</button>
+              <button class="btn" onclick="guardarEditarTaller()">💾 Guardar cambios</button>
+            </div>
+          </div>
+        </div>
+
         <!-- DASHBOARD -->
         <div class="page active" id="page-dashboard">
           <div class="page-header"><div class="page-title" id="dash-title">Dashboard</div><div style="font-size:12px;color:var(--text2)">Marzo 2026</div></div>
@@ -3264,6 +3294,7 @@ function renderTalleres(talleres){
             ${t.activo?'✅ Activo':'❌ Inactivo'}
           </span>
           <span style="font-size:11px;color:var(--text2)">${t.ordenes} órdenes</span>
+          <button class="btn-ghost btn-sm" onclick="abrirEditarTaller('${t.id}','${t.nombre}','${t.email||''}','${t.telefono||''}','${t.direccion||''}','${t.plan||'basico}')" style="font-size:12px">✏️ Editar</button>
           <button class="btn-ghost btn-sm" onclick="toggleTaller('${t.id}',${!t.activo})" style="font-size:12px">
             ${t.activo?'Desactivar':'Activar'}
           </button>
@@ -3306,6 +3337,43 @@ async function crearTaller(){
     if(!data.ok) throw new Error(data.error);
     closeModal('modal-nuevo-taller');
     showToast('✅',`Taller "${nombre}" creado correctamente`);
+    cargarTalleres();
+  } catch(e){
+    showToast('❌',`Error: ${e.message}`);
+  }
+}
+
+function abrirEditarTaller(id, nombre, email, telefono, direccion, plan){
+  document.getElementById('et-id').value=id;
+  document.getElementById('et-nombre').value=nombre||'';
+  document.getElementById('et-email').value=email||'';
+  document.getElementById('et-telefono').value=telefono||'';
+  document.getElementById('et-direccion').value=direccion||'';
+  document.getElementById('et-plan').value=plan||'basico';
+  openModal('modal-editar-taller');
+}
+
+async function guardarEditarTaller(){
+  const id=document.getElementById('et-id').value;
+  const nombre=document.getElementById('et-nombre').value.trim();
+  if(!nombre){showToast('⚠️','El nombre es requerido');return;}
+  try {
+    const res=await fetch('/api/talleres',{
+      method:'PATCH',
+      headers:getAuthHeaders(),
+      body:JSON.stringify({
+        taller_id:id,
+        nombre,
+        email:document.getElementById('et-email').value.trim(),
+        telefono:document.getElementById('et-telefono').value.trim(),
+        direccion:document.getElementById('et-direccion').value.trim(),
+        plan:document.getElementById('et-plan').value,
+      })
+    });
+    const data=await res.json();
+    if(!data.ok) throw new Error(data.error);
+    closeModal('modal-editar-taller');
+    showToast('✅','Taller actualizado');
     cargarTalleres();
   } catch(e){
     showToast('❌',`Error: ${e.message}`);
