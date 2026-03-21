@@ -1,0 +1,47 @@
+// api/repuestos.js
+// POST /api/repuestos  — precarga repuestos en bulk para onboarding
+
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_KEY
+);
+
+function getUser(req) {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith('Bearer ')) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(auth.replace('Bearer ', ''), 'base64').toString());
+    if (payload.exp < Date.now()) return null;
+    return payload;
+  } catch { return null; }
+}
+
+export default async function handler(req, res) {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'No autorizado' });
+  if (user.rol !== 'super_admin') return res.status(403).json({ ok: false, error: 'Solo super admin' });
+
+  if (req.method === 'POST') {
+    const { taller_id, repuestos } = req.body;
+    if (!taller_id || !repuestos?.length) {
+      return res.status(400).json({ ok: false, error: 'taller_id y repuestos requeridos' });
+    }
+
+    const rows = repuestos.map(r => ({
+      taller_id,
+      nombre: r.nombre,
+      categoria: r.tipo || 'General',
+      precio: r.precio || 0,
+      stock: r.stock || 0
+    }));
+
+    const { error } = await supabase.from('repuestos').insert(rows);
+    if (error) return res.status(500).json({ ok: false, error: error.message });
+
+    return res.status(200).json({ ok: true, insertados: rows.length });
+  }
+
+  return res.status(405).json({ ok: false, error: 'Método no permitido' });
+}
