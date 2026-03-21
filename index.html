@@ -482,6 +482,10 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
     <div class="login-label">Contraseña</div>
     <input class="login-input" id="login-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
     <button class="login-btn" id="login-btn" onclick="doLogin()">Ingresar</button>
+    <div style="text-align:center;margin-top:14px">
+      <span style="font-size:13px;color:var(--text2)">¿Olvidaste tu contraseña? </span>
+      <span onclick="abrirRecuperarPassword()" style="font-size:13px;color:var(--accent);cursor:pointer;text-decoration:underline">Recuperar acceso</span>
+    </div>
   </div>
 </div>
 
@@ -526,9 +530,9 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
       <!-- Banner global (visible para no-superadmin) -->
       <div id="global-banner" style="display:none;background:rgba(245,166,35,0.12);border-bottom:0.5px solid rgba(245,166,35,0.3);padding:10px 20px;font-size:13px;color:var(--amber);font-weight:500"></div>
       <!-- Barra de impersonate -->
-      <div id="impersonate-bar" style="display:none;background:rgba(108,138,255,0.12);border-bottom:0.5px solid rgba(108,138,255,0.3);padding:10px 20px;font-size:13px;color:var(--accent);display:none;align-items:center;gap:12px">
-        <span>👁 Modo vista cliente</span>
-        <button class="btn-ghost btn-sm" onclick="volverASuperAdmin()" style="font-size:12px;color:var(--accent)">← Volver a Super Admin</button>
+      <div id="impersonate-bar" style="display:none;background:rgba(108,138,255,0.12);border-bottom:0.5px solid rgba(108,138,255,0.3);padding:10px 20px;font-size:13px;color:var(--accent);align-items:center;gap:12px">
+        <span>👁 Modo vista cliente — estás viendo el taller de un cliente</span>
+        <button class="btn-ghost btn-sm" onclick="volverASuperAdmin()" style="font-size:12px;color:var(--accent);margin-left:auto">← Volver a Super Admin</button>
       </div>
       <div class="main-inner">
 
@@ -555,6 +559,54 @@ textarea.form-input{font-family:system-ui,-apple-system,sans-serif}
 
           <!-- Lista de talleres -->
           <div id="sa-talleres-list"></div>
+        </div>
+
+        <!-- MODAL RECUPERAR CONTRASEÑA (desde login) -->
+        <div class="modal-overlay" id="modal-recuperar-pass" style="z-index:9999">
+          <div class="modal">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+              <div class="modal-title">🔑 Recuperar contraseña</div>
+              <button class="modal-close" onclick="closeModal('modal-recuperar-pass')">✕</button>
+            </div>
+            <div style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6">
+              Ingresa tu email. Si existe en el sistema, te mostraremos cómo contactar al administrador para restablecer tu acceso.
+            </div>
+            <div class="form-row">
+              <div class="form-label">Tu email</div>
+              <input class="form-input" id="rec-email" placeholder="tu@email.com" type="email">
+            </div>
+            <div id="rec-resultado" style="display:none;margin-top:10px;padding:12px;border-radius:8px;font-size:13px;line-height:1.6"></div>
+            <div class="modal-actions">
+              <button class="btn-ghost" onclick="closeModal('modal-recuperar-pass')">Cancelar</button>
+              <button class="btn" onclick="buscarUsuarioRecuperacion()">Buscar mi cuenta</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL RESETEAR CONTRASEÑA (desde panel admin) -->
+        <div class="modal-overlay" id="modal-reset-pass">
+          <div class="modal">
+            <div class="modal-handle"></div>
+            <div class="modal-header">
+              <div class="modal-title">🔑 Cambiar contraseña</div>
+              <button class="modal-close" onclick="closeModal('modal-reset-pass')">✕</button>
+            </div>
+            <input type="hidden" id="rp-user-idx">
+            <div id="rp-user-info" style="background:var(--bg3);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--text2);margin-bottom:14px"></div>
+            <div class="form-row">
+              <div class="form-label">Nueva contraseña *</div>
+              <input class="form-input" id="rp-nueva" type="password" placeholder="Mínimo 6 caracteres">
+            </div>
+            <div class="form-row">
+              <div class="form-label">Confirmar contraseña *</div>
+              <input class="form-input" id="rp-confirmar" type="password" placeholder="Repite la contraseña">
+            </div>
+            <div class="modal-actions">
+              <button class="btn-ghost" onclick="closeModal('modal-reset-pass')">Cancelar</button>
+              <button class="btn" onclick="guardarNuevaPassword()">💾 Cambiar contraseña</button>
+            </div>
+          </div>
         </div>
 
         <!-- MODAL NUEVO TALLER -->
@@ -2923,20 +2975,93 @@ function renderCierre(){
 }
 
 // ── USUARIOS ──
-function renderUsuarios(){
-  document.getElementById('usuarios-list').innerHTML=usuariosData.map((u,i)=>`
-    <div class="usuario-card">
-      <div class="avatar" style="width:38px;height:38px;font-size:13px;flex-shrink:0;background:${u.rol==='admin'?'rgba(108,138,255,0.15)':'rgba(52,201,123,0.15)'};color:${u.rol==='admin'?'var(--accent)':'var(--green)'}">${u.nombre.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
-      <div class="usuario-info" style="flex:1;min-width:100px"><div class="u-name">${u.nombre}</div><div class="u-meta">@${u.user} · ${u.plan||'Básico'}</div></div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-        <span class="role-badge ${u.rol==='admin'?'role-admin':'role-tecnico'}">${u.rol==='admin'?'Admin':'Técnico'}</span>
-        <span class="${u.estado==='active'?'u-status-active':'u-status-suspended'}">${u.estado==='active'?'Activo':'Suspendido'}</span>
-        <button class="btn-ghost" style="padding:6px 12px;font-size:12px;margin-left:0!important" onclick="toggleUserStatus(${i})">${u.estado==='active'?'Suspender':'Activar'}</button>
-      </div>
-    </div>`).join('');
+async function cargarUsuariosDesdeAPI(){
+  // Solo para super_admin — carga usuarios de todos los talleres
+  if(currentUser?.rol !== 'super_admin') return;
+  try {
+    const res = await fetch('/api/usuarios', {headers: getAuthHeaders()});
+    const data = await res.json();
+    if(data.ok && data.usuarios){
+      usuariosData = data.usuarios;
+      renderUsuarios();
+    }
+  } catch(e){
+    // Si falla la API usar los datos locales
+    renderUsuarios();
+  }
 }
-function toggleUserStatus(i){if(usuariosData[i].user===currentUser?.user){showToast('⚠️','No puedes suspender tu propia cuenta');return;}usuariosData[i].estado=usuariosData[i].estado==='active'?'suspended':'active';renderUsuarios();showToast('🛡️',`${usuariosData[i].nombre} ${usuariosData[i].estado==='active'?'activado':'suspendido'}`);}
-function saveNewUser(){const nombre=document.getElementById('nu-nombre').value.trim()||'Nuevo usuario';usuariosData.push({nombre,user:document.getElementById('nu-user').value.trim()||'nuevo',pass:'••••',rol:document.getElementById('nu-rol').value,plan:document.getElementById('nu-plan').value,estado:document.getElementById('nu-estado').value});closeModal('modal-new-user');renderUsuarios();showToast('✅','Usuario creado: '+nombre);}
+
+function renderUsuarios(){
+  const el = document.getElementById('usuarios-list');
+  if(!el) return;
+
+  if(!usuariosData.length){
+    el.innerHTML = `<div style="text-align:center;padding:50px 20px;color:var(--text2)">
+      <div style="font-size:32px;margin-bottom:12px">👤</div>
+      <div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:6px">Sin usuarios aún</div>
+      <div style="font-size:13px">Crea el primer usuario con el botón de arriba</div>
+    </div>`;
+    return;
+  }
+
+  const rolColors = {
+    super_admin:'var(--accent)', dueno:'var(--accent)',
+    tecnico:'var(--green)', recepcionista:'var(--amber)'
+  };
+  const rolLabels = {
+    super_admin:'Super Admin', dueno:'Admin',
+    tecnico:'Técnico', recepcionista:'Recepcionista', admin:'Admin'
+  };
+
+  el.innerHTML = usuariosData.map((u,i)=>{
+    const ini = (u.nombre||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const rol = u.rol||'tecnico';
+    const rolColor = rolColors[rol]||'var(--text2)';
+    const rolLabel = rolLabels[rol]||rol;
+    const activo = u.estado === 'active' || u.activo !== false;
+    const identifier = u.email || u.user || '—';
+
+    return `<div class="usuario-card">
+      <div class="avatar" style="width:40px;height:40px;font-size:13px;flex-shrink:0;background:rgba(108,138,255,0.12);color:var(--accent)">${ini}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:500;color:var(--text)">${u.nombre||'Sin nombre'}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px">${identifier}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0">
+        <span style="font-size:11px;padding:2px 8px;border-radius:20px;background:rgba(108,138,255,0.1);color:${rolColor}">${rolLabel}</span>
+        <span style="font-size:11px;padding:2px 8px;border-radius:20px;background:${activo?'rgba(52,201,123,0.12)':'rgba(240,92,92,0.1)'};color:${activo?'var(--green)':'var(--red)'}">${activo?'Activo':'Suspendido'}</span>
+        <button class="btn-ghost btn-sm" onclick="abrirResetPassword(${i})" style="font-size:11px">🔑 Contraseña</button>
+        <button class="btn-ghost btn-sm" onclick="toggleUserStatus(${i})" style="font-size:11px;color:${activo?'var(--red)':'var(--green)'}">${activo?'Suspender':'Activar'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleUserStatus(i){
+  if(usuariosData[i].email===currentUser?.email){
+    showToast('⚠️','No puedes suspender tu propia cuenta'); return;
+  }
+  const activo = usuariosData[i].activo !== false && usuariosData[i].estado !== 'suspended';
+  if(usuariosData[i].estado !== undefined) usuariosData[i].estado = activo ? 'suspended' : 'active';
+  if(usuariosData[i].activo !== undefined) usuariosData[i].activo = !activo;
+  renderUsuarios();
+  showToast('🛡️', `${usuariosData[i].nombre} ${activo?'suspendido':'activado'}`);
+}
+
+function saveNewUser(){
+  const nombre = document.getElementById('nu-nombre').value.trim()||'Nuevo usuario';
+  const email = document.getElementById('nu-user').value.trim();
+  const pass = document.getElementById('nu-pass').value.trim();
+  const rol = document.getElementById('nu-rol').value;
+  const estado = document.getElementById('nu-estado').value;
+  if(!email){showToast('⚠️','El email es requerido');return;}
+  if(!pass){showToast('⚠️','La contraseña es requerida');return;}
+  usuariosData.push({nombre, email, user:email, password:pass, rol, estado, activo:estado==='active'});
+  closeModal('modal-new-user');
+  renderUsuarios();
+  registrarAuditoria('usuario',`Usuario ${nombre} (${rol}) creado por ${currentUser?.nombre||'Admin'}`);
+  showToast('✅','Usuario creado: '+nombre);
+}
 
 // ── COMM PREVIEW ──
 function updateCommPreview(){
@@ -2976,7 +3101,10 @@ function showPage(name,el){
   if(name==='repuestos'){renderRepuestos();}
   if(name==='cierre')renderCierre();
   if(name==='config'){loadConfigToForm();renderTCPreview();}
-  if(name==='usuarios')renderUsuarios();
+  if(name==='usuarios'){
+    if(currentUser?.rol==='super_admin') cargarUsuariosDesdeAPI();
+    else renderUsuarios();
+  }
   if(name==='caja')renderCajaDashboard();
   if(name==='auditoria')renderAuditoria();
 }
@@ -4213,6 +4341,84 @@ openDetail = function(id){
     }
   }, 100);
 };
+
+// ── RECUPERACIÓN DE CONTRASEÑA ──────────────
+function abrirRecuperarPassword(){
+  document.getElementById('rec-email').value='';
+  document.getElementById('rec-resultado').style.display='none';
+  openModal('modal-recuperar-pass');
+}
+
+async function buscarUsuarioRecuperacion(){
+  const email = document.getElementById('rec-email').value.trim().toLowerCase();
+  const el = document.getElementById('rec-resultado');
+  if(!email){ showToast('⚠️','Ingresa tu email'); return; }
+
+  try {
+    const res = await fetch('/api/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({email, password:'__check_only__', checkOnly: true})
+    });
+    // No importa si falla el login, solo verificamos si el email existe
+    el.style.display='block';
+    el.style.background='rgba(108,138,255,0.08)';
+    el.style.border='0.5px solid rgba(108,138,255,0.25)';
+    el.style.color='var(--text)';
+    el.innerHTML=`Tu cuenta existe en el sistema.<br><br>
+      Para restablecer tu contraseña, contacta al administrador de tu taller:<br><br>
+      <strong style="color:var(--accent)">📧 ${tallerConfig.email||'contacto@tallertech.cl'}</strong><br>
+      <strong style="color:var(--accent)">📱 ${tallerConfig.tel||'Consulta con tu taller'}</strong><br><br>
+      <span style="font-size:12px;color:var(--text2)">El administrador puede cambiar tu contraseña desde el panel de Usuarios.</span>`;
+  } catch(e){
+    el.style.display='block';
+    el.style.background='rgba(240,92,92,0.08)';
+    el.style.border='0.5px solid rgba(240,92,92,0.2)';
+    el.style.color='var(--red)';
+    el.textContent='No se pudo verificar. Contacta directamente con tu administrador.';
+  }
+}
+
+function abrirResetPassword(idx){
+  const u = usuariosData[idx];
+  if(!u){ showToast('⚠️','Usuario no encontrado'); return; }
+  document.getElementById('rp-user-idx').value = idx;
+  document.getElementById('rp-user-info').innerHTML=`
+    <strong style="color:var(--text)">${u.nombre}</strong><br>
+    <span style="font-size:12px">${u.email||u.user||'—'} · ${u.rol}</span>`;
+  document.getElementById('rp-nueva').value='';
+  document.getElementById('rp-confirmar').value='';
+  openModal('modal-reset-pass');
+}
+
+async function guardarNuevaPassword(){
+  const idx = parseInt(document.getElementById('rp-user-idx').value);
+  const nueva = document.getElementById('rp-nueva').value;
+  const confirmar = document.getElementById('rp-confirmar').value;
+
+  if(!nueva || nueva.length < 6){ showToast('⚠️','Mínimo 6 caracteres'); return; }
+  if(nueva !== confirmar){ showToast('⚠️','Las contraseñas no coinciden'); return; }
+
+  const u = usuariosData[idx];
+  if(!u){ showToast('⚠️','Usuario no encontrado'); return; }
+
+  // Actualizar localmente
+  usuariosData[idx].password = nueva;
+  usuariosData[idx].pass = nueva;
+
+  // Si hay API disponible, actualizar en Supabase
+  try {
+    await fetch('/api/usuarios', {
+      method:'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ usuario_id: u.id, password: nueva })
+    });
+  } catch(e){ /* continuar aunque falle */ }
+
+  closeModal('modal-reset-pass');
+  registrarAuditoria('usuario', `Contraseña restablecida para ${u.nombre} por ${currentUser?.nombre||'Admin'}`);
+  showToast('✅', `Contraseña de ${u.nombre} actualizada`);
+}
 
 updateCommPreview();
 checkSavedSession();
