@@ -1458,6 +1458,7 @@ async function doLogin(){
       body:JSON.stringify({email,password:pass})
     });
     const data=await res.json();
+    console.log('📡 Respuesta /api/login:', JSON.stringify(data));
 
     if(!data.ok){
       setLoginError(data.error||'Credenciales incorrectas');
@@ -1478,18 +1479,33 @@ async function doLogin(){
 }
 
 function activarSesion(user){
+  console.log('🔐 activarSesion - rol:', user.rol, '| nombre:', user.nombre);
   setLoginLoading(false);
   document.getElementById('login-screen').style.display='none';
   document.getElementById('app-shell').classList.add('visible');
   document.getElementById('sb-username').textContent=user.nombre;
 
-  // Super Admin — mostrar nav y cargar panel
-  const navSA = document.getElementById('nav-superadmin');
-  if(navSA) navSA.style.display = isSuperAdmin ? 'flex' : 'none';
+  // Declarar variables de rol PRIMERO
+  const isSuperAdmin = user.rol==='super_admin';
+  const isAdmin = user.rol==='super_admin' || user.rol==='dueno';
 
-  // Super admin va directo a su panel
+  console.log('👤 isSuperAdmin:', isSuperAdmin, '| isAdmin:', isAdmin);
+
+  // Badge de rol
+  document.getElementById('sb-role').innerHTML=
+    isSuperAdmin?'<span class="role-badge role-admin">Super Admin</span>':
+    isAdmin?'<span class="role-badge role-admin">Administrador</span>':
+    '<span class="role-badge role-tecnico">Técnico</span>';
+
+  // Super Admin — panel exclusivo
+  const navSA = document.getElementById('nav-superadmin');
+  if(navSA){
+    navSA.style.display = isSuperAdmin ? 'flex' : 'none';
+    console.log('🏢 nav-superadmin display:', navSA.style.display);
+  }
+
   if(isSuperAdmin){
-    // Ocultar nav de taller individual para super admin
+    console.log('✅ Cargando panel Super Admin...');
     ['nav-orders','nav-customers','nav-tecnicos','nav-cierre','nav-repuestos','nav-usuarios'].forEach(id=>{
       const el=document.getElementById(id);
       if(el) el.style.display='none';
@@ -1498,14 +1514,8 @@ function activarSesion(user){
     cargarTalleres();
     return;
   }
-  const isAdmin=user.rol==='super_admin'||user.rol==='dueno';
-  const isSuperAdmin=user.rol==='super_admin';
 
-  document.getElementById('sb-role').innerHTML=
-    isSuperAdmin?'<span class="role-badge role-admin">Super Admin</span>':
-    isAdmin?'<span class="role-badge role-admin">Administrador</span>':
-    '<span class="role-badge role-tecnico">Técnico</span>';
-
+  // Dueño o Técnico
   ['nav-usuarios','nav-cierre','nav-config','nav-repuestos'].forEach(id=>{
     const el=document.getElementById(id);
     if(el) el.style.display=isAdmin?'flex':'none';
@@ -1540,20 +1550,24 @@ function doLogout(){
 // Restaurar sesión si hay token guardado
 function checkSavedSession(){
   const params=new URLSearchParams(window.location.search);
-  if(params.get('orden')) return; // página pública, no restaurar sesión
+  if(params.get('orden')) return;
   try {
     const token=localStorage.getItem('tt_token');
     const user=localStorage.getItem('tt_user');
-    if(!token||!user) return;
+    console.log('🔍 checkSavedSession - token:', !!token, '| user:', !!user);
+    if(!token||!user){ console.log('ℹ️ Sin sesión guardada'); return; }
     const payload=JSON.parse(atob(token));
+    console.log('🔑 Token rol:', payload.rol, '| exp:', new Date(payload.exp).toLocaleString());
     if(payload.exp < Date.now()){
+      console.log('⏰ Token expirado');
       localStorage.removeItem('tt_token');
       localStorage.removeItem('tt_user');
       return;
     }
     currentUser=JSON.parse(user);
+    console.log('✅ Restaurando sesión:', currentUser.email, '| rol:', currentUser.rol);
     activarSesion(currentUser);
-  } catch(e){ /* token inválido, ignorar */ }
+  } catch(e){ console.log('❌ Error checkSavedSession:', e.message); }
 }
 
 // ── DATA ──
