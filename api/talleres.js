@@ -109,5 +109,26 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true });
   }
 
+  // ── PATCH: editar datos del taller ───────────────────────
+  if (req.method === 'PATCH') {
+    const { taller_id, nombre, email, telefono, direccion, plan } = req.body;
+    if (!taller_id) return res.status(400).json({ ok: false, error: 'taller_id requerido' });
+
+    const updates = {};
+    if (nombre) updates.nombre = nombre;
+    if (email !== undefined) updates.email = email;
+    if (telefono !== undefined) updates.telefono = telefono;
+    if (direccion !== undefined) updates.direccion = direccion;
+    if (plan) updates.plan = plan;
+
+    const { error } = await supabase
+      .from('talleres')
+      .update(updates)
+      .eq('id', taller_id);
+
+    if (error) return res.status(500).json({ ok: false, error: error.message });
+    return res.status(200).json({ ok: true });
+  }
+
   return res.status(405).json({ ok: false, error: 'Método no permitido' });
 }
